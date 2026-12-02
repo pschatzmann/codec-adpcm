@@ -769,6 +769,7 @@ class DecoderADPCM_IMA_QT : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_QT);
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     /* In QuickTime, IMA is encoded by chunks of 34 bytes (=64 samples).
        Channel data is interleaved per-chunk. */
@@ -841,6 +842,7 @@ class DecoderADPCM_IMA_WAV : public ADPCMDecoder {
     return (int16_t)c->predictor;
   }
 
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int i = 0; i < channels(); i++) {
       ADPCMChannelStatus *cs = &c->status[i];
@@ -903,6 +905,7 @@ class DecoderADPCM_4XM : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_4XM);
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int i = 0; i < channels(); i++)
       c->status[i].predictor = sign_extend(gb.getLe16Unchecked(), 16);
@@ -976,6 +979,7 @@ class DecoderADPCM_AGM : public ADPCMDecoder {
     return pred;
   }
 
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int i = 0; i < channels(); i++)
       c->status[i].predictor = sign_extend(gb.getLe16Unchecked(), 16);
@@ -1017,6 +1021,7 @@ class DecoderADPCM_MS : public ADPCMDecoder {
     return c->sample1;
   }
 
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     int block_predictor;
 
@@ -1103,6 +1108,7 @@ class DecoderADPCM_MTAF : public ADPCMDecoder {
     return c->predictor;
   }
 
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel += 2) {
       gb.skipUnchecked(4);
@@ -1139,6 +1145,7 @@ class DecoderADPCM_IMA_DK4 : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_DK4);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel++) {
       ADPCMChannelStatus *cs = &c->status[channel];
@@ -1179,6 +1186,7 @@ class DecoderADPCM_IMA_DK3 : public ADPCMDecoder {
     }
   }
 
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     int last_byte = 0;
     int nibble;
@@ -1237,6 +1245,7 @@ class DecoderADPCM_IMA_ISS : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_ISS);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel++) {
       ADPCMChannelStatus *cs = &c->status[channel];
@@ -1273,6 +1282,7 @@ class DecoderADPCM_IMA_MOFLEX : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_MOFLEX);
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel++) {
       ADPCMChannelStatus *cs = &c->status[channel];
@@ -1306,6 +1316,7 @@ class DecoderADPCM_IMA_DAT4 : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_DAT4);
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel++) {
       ADPCMChannelStatus *cs = &c->status[channel];
@@ -1327,6 +1338,7 @@ class DecoderADPCM_IMA_APC : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_APC);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples >> (1 - st); n > 0; n--) {
       int v = gb.getByteUnchecked();
@@ -1343,6 +1355,7 @@ class DecoderADPCM_IMA_SSI : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_SSI);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples >> (1 - st); n > 0; n--) {
       int v = gb.getByteUnchecked();
@@ -1359,6 +1372,7 @@ class DecoderADPCM_IMA_APM : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_APM);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples / 2; n > 0; n--) {
       for (int channel = 0; channel < channels(); channel++) {
@@ -1403,6 +1417,7 @@ class DecoderADPCM_IMA_ALP : public ADPCMDecoder {
     return (int16_t)c->predictor;
   }
 
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples / 2; n > 0; n--) {
       for (int channel = 0; channel < channels(); channel++) {
@@ -1424,6 +1439,7 @@ class DecoderADPCM_IMA_CUNNING : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_CUNNING);
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel++) {
       int16_t *smp = samples_p[channel];
@@ -1465,6 +1481,7 @@ class DecoderADPCM_IMA_OKI : public ADPCMDecoder {
     return c->predictor * 16;
   }
 
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples >> (1 - st); n > 0; n--) {
       int v = gb.getByteUnchecked();
@@ -1481,6 +1498,7 @@ class DecoderADPCM_IMA_RAD : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_RAD);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel++) {
       ADPCMChannelStatus *cs = &c->status[channel];
@@ -1517,6 +1535,7 @@ class DecoderADPCM_IMA_WS : public ADPCMDecoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
     //sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     if (c->vqa_version == 3) {
       for (int channel = 0; channel < channels(); channel++) {
@@ -1550,6 +1569,7 @@ class DecoderADPCM_XMD : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_XMD);
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     int bytes_remaining, block = 0;
     while (gb.bytesLeft() >= 21 * channels()) {
@@ -1687,6 +1707,7 @@ class DecoderADPCM_XA : public ADPCMDecoder {
     return 0;
   }
 
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     int16_t *out0 = samples_p[0];
     int16_t *out1 = samples_p[1];
@@ -1717,6 +1738,7 @@ class DecoderADPCM_IMA_EA_EACS : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_EA_EACS);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int i = 0; i <= st; i++) {
       c->status[i].step_index = gb.getLe32Unchecked();
@@ -1747,6 +1769,7 @@ class DecoderADPCM_IMA_EA_SEAD : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_EA_SEAD);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples >> (1 - st); n > 0; n--) {
       int byte = gb.getByteUnchecked();
@@ -1763,6 +1786,7 @@ class DecoderADPCM_EA : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_EA);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     int previous_left_sample, previous_right_sample;
     int current_left_sample, current_right_sample;
@@ -1824,6 +1848,7 @@ class DecoderADPCM_EA_MAXIS_XA : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_EA_MAXIS_XA);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     int coeff[2][2], shift[2];
 
@@ -1863,6 +1888,7 @@ class DecoderADPCM_EA_XAS : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_EA_XAS);
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel++) {
       int coeff[2][4], shift[4];
@@ -1904,6 +1930,7 @@ class DecoderADPCM_IMA_ACORN : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_ACORN);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel++) {
       ADPCMChannelStatus *cs = &c->status[channel];
@@ -1930,6 +1957,7 @@ class DecoderADPCM_IMA_AMV : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_AMV);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     av_assert(channels() == 1);
 
@@ -1980,6 +2008,7 @@ class DecoderADPCM_IMA_SMJPEG : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_SMJPEG);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int i = 0; i < channels(); i++) {
       c->status[i].predictor = sign_extend(gb.getBe16Unchecked(), 16);
@@ -2029,6 +2058,7 @@ class DecoderADPCM_CT : public ADPCMDecoder {
     return (int16_t)c->predictor;
   }
 
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples >> (1 - st); n > 0; n--) {
       int v = gb.getByteUnchecked();
@@ -2103,6 +2133,7 @@ class DecoderADPCM_SWF : public ADPCMDecoder {
       }
     }
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     adpcm_swf_decode(buf, buf_size, samples);
     gb.seek(0, SEEK_END);
@@ -2116,6 +2147,7 @@ class DecoderADPCM_YAMAHA : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_YAMAHA);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples >> (1 - st); n > 0; n--) {
       int v = gb.getByteUnchecked();
@@ -2132,6 +2164,7 @@ class DecoderADPCM_AICA : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_AICA);
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel++) {
       samples = samples_p[channel];
@@ -2151,6 +2184,7 @@ class DecoderADPCM_AFC : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_AFC);
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     int samples_per_block;
     int blocks;
@@ -2211,6 +2245,7 @@ class DecoderADPCM_DTK : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_DTK);
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel++) {
       samples = samples_p[channel];
@@ -2269,6 +2304,7 @@ class DecoderADPCM_PSX : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_PSX);
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int block = 0;
          block < avpkt->size / FFMAX(avctx.block_align, 16 * channels());
@@ -2344,6 +2380,7 @@ class DecoderADPCM_ARGO : public ADPCMDecoder {
     return sample;
   }
 
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     /*
      * The format of each block:
@@ -2417,6 +2454,7 @@ class DecoderADPCM_ZORK : public ADPCMDecoder {
 
     return sample;
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = 0; n < nb_samples * channels(); n++) {
       int v = gb.getByteUnchecked();
@@ -2432,6 +2470,7 @@ class DecoderADPCM_IMA_MTF : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_MTF);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples / 2; n > 0; n--) {
       for (int channel = 0; channel < channels(); channel++) {
@@ -2475,6 +2514,7 @@ class DecoderADPCM_SBPRO_X : public ADPCMDecoder {
     return (int16_t)c->predictor;
   }
 
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     if (!c->status[0].step_index) {
       /* the first byte is a raw sample */
@@ -2539,6 +2579,7 @@ class DecoderADPCM_THP : public ADPCMDecoder {
     assert(id == AV_CODEC_ID_ADPCM_THP || id == AV_CODEC_ID_ADPCM_THP_LE);
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     int table[14][16];
 
@@ -2629,6 +2670,7 @@ class DecoderADPCM_EA_RX : public ADPCMDecoder {
            id == AV_CODEC_ID_ADPCM_EA_R3);
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
+ protected:
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     /* channel numbering
        2chan: 0=fl, 1=fr

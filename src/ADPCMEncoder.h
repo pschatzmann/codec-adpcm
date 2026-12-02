@@ -90,6 +90,13 @@ class ADPCMEncoder : public ADPCMCodec {
     return result;
   }
 
+
+  virtual bool is_trellis() { return false; }
+
+  int blockAlign() { return avctx.block_align;}
+
+ protected:
+
   /**
    * Quantizes one subframe of n samples for the GameCube style DSP ADPCM
    * family (AFC, THP). Each coefficient pair (coef1[i], coef2[i]) and scale
@@ -157,12 +164,6 @@ class ADPCMEncoder : public ADPCMCodec {
     cs->sample1 = best_s1;
     cs->sample2 = best_s2;
   }
-
-  virtual bool is_trellis() { return false; }
-
-  int blockAlign() { return avctx.block_align;}
-
- protected:
   AVPacket result;
   AVFrame frame;
   int16_t *extended_data[ADPCM_MAX_CHANNELS] = {0};
@@ -607,6 +608,7 @@ class EncoderADPCM_IMA_WAV : public ADPCMEncoderTrellis {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_WAV);
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
+ protected:
   int adpcm_encode_init_impl() {
     /* each 16 bits sample gives one nibble
        and we have 4 bytes per channel overhead */
@@ -617,6 +619,7 @@ class EncoderADPCM_IMA_WAV : public ADPCMEncoderTrellis {
     avctx.bits_per_coded_sample = 4;
     return AV_OK;
   }
+
   int adpcm_encode_frame_impl(AVPacket *avpkt, const AVFrame *frame,
                               int *got_packet_ptr) {
     int blocks = (frame->nb_samples - 1) / 8;
@@ -678,6 +681,8 @@ class EncoderADPCM_IMA_QT : public ADPCMEncoderTrellis {
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
 
+
+ protected:
   int adpcm_encode_init_impl() {
     avctx.frame_size = 64;
     avctx.block_align = 34 * channels();
@@ -722,6 +727,8 @@ class EncoderADPCM_IMA_SSI : public ADPCMEncoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_SSI);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+
+ protected:
   int adpcm_encode_init_impl() {
     avctx.frame_size = s->block_size * 2 / channels();
     avctx.block_align = s->block_size;
@@ -751,11 +758,6 @@ class EncoderADPCM_IMA_ALP : public ADPCMEncoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_ALP);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
-  int adpcm_encode_init_impl() {
-    avctx.frame_size = s->block_size * 2 / channels();
-    avctx.block_align = s->block_size;
-    return AV_OK;
-  }
 
   inline uint8_t adpcm_ima_alp_compress_sample(ADPCMChannelStatus *c,
                                                int16_t sample) {
@@ -774,6 +776,13 @@ class EncoderADPCM_IMA_ALP : public ADPCMEncoder {
     c->step_index =
         av_clip(c->step_index + ff_adpcm_index_table[nibble], 0, 88);
     return nibble;
+  }
+
+ protected:
+  int adpcm_encode_init_impl() {
+    avctx.frame_size = s->block_size * 2 / channels();
+    avctx.block_align = s->block_size;
+    return AV_OK;
   }
 
   int adpcm_encode_frame_impl(AVPacket *avpkt, const AVFrame *frame,
@@ -802,26 +811,6 @@ class EncoderADPCM_MS : public ADPCMEncoderTrellis {
     setCodecID(AV_CODEC_ID_ADPCM_MS);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
-  int adpcm_encode_init_impl() {
-    uint8_t *extradata;
-    /* each 16 bits sample gives one nibble
-       and we have 7 bytes per channel overhead */
-    avctx.frame_size = (s->block_size - 7 * channels()) * 2 / channels() + 2;
-    avctx.bits_per_coded_sample = 4;
-    avctx.block_align = s->block_size;
-    if (!(avctx.extradata =
-              new uint8_t[32 + AV_INPUT_BUFFER_PADDING_SIZE]))
-      return AVERROR(AVERROR_MEMORY);
-    avctx.extradata_size = 32;
-    extradata = avctx.extradata;
-    ByteWriter(extradata).putLe16(avctx.frame_size);
-    ByteWriter(extradata).putLe16(7); /* wNumCoef */
-    for (int i = 0; i < 7; i++) {
-      ByteWriter(extradata).putLe16(ff_adpcm_AdaptCoeff1[i] * 4);
-      ByteWriter(extradata).putLe16(ff_adpcm_AdaptCoeff2[i] * 4);
-    }
-    return AV_OK;
-  }
 
   inline uint8_t adpcm_ms_compress_sample(ADPCMChannelStatus *c,
                                           int16_t sample) {
@@ -848,6 +837,28 @@ class EncoderADPCM_MS : public ADPCMEncoderTrellis {
     if (c->idelta < 16) c->idelta = 16;
 
     return nibble;
+  }
+
+ protected:
+  int adpcm_encode_init_impl() {
+    uint8_t *extradata;
+    /* each 16 bits sample gives one nibble
+       and we have 7 bytes per channel overhead */
+    avctx.frame_size = (s->block_size - 7 * channels()) * 2 / channels() + 2;
+    avctx.bits_per_coded_sample = 4;
+    avctx.block_align = s->block_size;
+    if (!(avctx.extradata =
+              new uint8_t[32 + AV_INPUT_BUFFER_PADDING_SIZE]))
+      return AVERROR(AVERROR_MEMORY);
+    avctx.extradata_size = 32;
+    extradata = avctx.extradata;
+    ByteWriter(extradata).putLe16(avctx.frame_size);
+    ByteWriter(extradata).putLe16(7); /* wNumCoef */
+    for (int i = 0; i < 7; i++) {
+      ByteWriter(extradata).putLe16(ff_adpcm_AdaptCoeff1[i] * 4);
+      ByteWriter(extradata).putLe16(ff_adpcm_AdaptCoeff2[i] * 4);
+    }
+    return AV_OK;
   }
 
   int adpcm_encode_frame_impl(AVPacket *avpkt, const AVFrame *frame,
@@ -904,6 +915,8 @@ class EncoderADPCM_SWF : public ADPCMEncoderTrellis {
     setCodecID(AV_CODEC_ID_ADPCM_SWF);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+
+ protected:
   int adpcm_encode_init_impl() {
     if (avctx.sample_rate != 11025 && avctx.sample_rate != 22050 &&
         avctx.sample_rate != 44100) {
@@ -968,6 +981,8 @@ class EncoderADPCM_YAMAHA : public ADPCMEncoderTrellis {
     setCodecID(AV_CODEC_ID_ADPCM_YAMAHA);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+
+ protected:
   int adpcm_encode_init_impl() {
     avctx.frame_size = s->block_size * 2 / channels();
     avctx.block_align = s->block_size;
@@ -1008,6 +1023,8 @@ class EncoderADPCM_IMA_APM : public ADPCMEncoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_APM);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+
+ protected:
   int adpcm_encode_init_impl() {
     avctx.frame_size = s->block_size * 2 / channels();
     avctx.block_align = s->block_size;
@@ -1045,6 +1062,8 @@ class EncoderADPCM_IMA_AMV : public ADPCMEncoderTrellis {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_AMV);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+
+ protected:
   int adpcm_encode_init_impl() {
     if (avctx.sample_rate != 22050) {
       av_log(avctx, AV_LOG_ERROR, "Sample rate must be 22050\n");
@@ -1104,11 +1123,6 @@ class EncoderADPCM_ARGO : public ADPCMEncoder {
   EncoderADPCM_ARGO() {
     setCodecID(AV_CODEC_ID_ADPCM_ARGO);
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
-  }
-  int adpcm_encode_init_impl() {
-    avctx.frame_size = 32;
-    avctx.block_align = 17 * channels();
-    return AV_OK;
   }
 
   int adpcm_argo_compress_nibble(const ADPCMChannelStatus *cs, int16_t s,
@@ -1172,6 +1186,13 @@ class EncoderADPCM_ARGO : public ADPCMEncoder {
     return error;
   }
 
+ protected:
+  int adpcm_encode_init_impl() {
+    avctx.frame_size = 32;
+    avctx.block_align = 17 * channels();
+    return AV_OK;
+  }
+
   int adpcm_encode_frame_impl(AVPacket *avpkt, const AVFrame *frame,
                               int *got_packet_ptr) {
     av_assert(frame->nb_samples == 32);
@@ -1215,6 +1236,8 @@ class EncoderADPCM_IMA_WS : public ADPCMEncoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_WS);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+
+ protected:
   int adpcm_encode_init_impl() {
     /* each 16 bits sample gives one nibble */
     avctx.frame_size = s->block_size * 2 / channels();
@@ -1255,6 +1278,10 @@ class EncoderADPCM_PSX : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
 
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 6) return AVERROR(AVERROR_INVALID);
     memset(&s->status, 0, sizeof(s->status));
@@ -1271,8 +1298,6 @@ class EncoderADPCM_PSX : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   void encodeBlock(ADPCMChannelStatus *cs, const int16_t *in, uint8_t *out) {
     long long best_err = -1;
     int best_nib[28] = {0};
@@ -1341,6 +1366,8 @@ class EncoderADPCM_IMA_DK4 : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
 
+
+ protected:
   int adpcm_encode_init_impl() {
     // the decoder only supports mono and stereo
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
@@ -1400,6 +1427,8 @@ class EncoderADPCM_AICA : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
 
+
+ protected:
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 6) return AVERROR(AVERROR_INVALID);
     memset(&s->status, 0, sizeof(s->status));
@@ -1438,6 +1467,10 @@ class EncoderADPCM_IMA_OKI : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
 
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
     memset(&s->status, 0, sizeof(s->status));
@@ -1466,8 +1499,6 @@ class EncoderADPCM_IMA_OKI : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   // picks the nibble closest to the input and advances the state exactly as
   // DecoderADPCM_IMA_OKI::adpcm_ima_oki_expand_nibble does
   uint8_t quantize(int ch, int16_t sample) {
@@ -1510,6 +1541,10 @@ class EncoderADPCM_IMA_EA_SEAD : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
 
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
     memset(&s->status, 0, sizeof(s->status));
@@ -1538,8 +1573,6 @@ class EncoderADPCM_IMA_EA_SEAD : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   uint8_t quantize(int ch, int16_t sample) {
     return adpcm_ima_quantize(&s->status[ch], sample, 6);
   }
@@ -1557,6 +1590,10 @@ class EncoderADPCM_IMA_ACORN : public ADPCMEncoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_ACORN);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+
+
+
+ protected:
 
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
@@ -1598,8 +1635,6 @@ class EncoderADPCM_IMA_ACORN : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   uint8_t quantize(int ch, int16_t sample) {
     return adpcm_ima_quantize(&s->status[ch], sample, 3);
   }
@@ -1618,6 +1653,10 @@ class EncoderADPCM_IMA_DAT4 : public ADPCMEncoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_DAT4);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+
+
+
+ protected:
 
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > ADPCM_MAX_CHANNELS)
@@ -1644,8 +1683,6 @@ class EncoderADPCM_IMA_DAT4 : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   uint8_t quantize(int ch, int16_t sample) {
     return adpcm_ima_quantize(&s->status[ch], sample, 3);
   }
@@ -1665,6 +1702,10 @@ class EncoderADPCM_AGM : public ADPCMEncoder {
     setCodecID(AV_CODEC_ID_ADPCM_AGM);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+
+
+
+ protected:
 
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
@@ -1707,8 +1748,6 @@ class EncoderADPCM_AGM : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   // mirrors DecoderADPCM_AGM::adpcm_agm_expand_nibble without changing state
   static int agm_reconstruct(int pred, int step0, int nibble, int *next_step) {
     int delta = nibble & 7;
@@ -1779,6 +1818,10 @@ class EncoderADPCM_MTAF : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
 
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     // the decoder pairs channels, so only even channel counts up to 8 work
     if (channels() < 2 || channels() > 8 || (channels() & 1))
@@ -1826,8 +1869,6 @@ class EncoderADPCM_MTAF : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   // mirrors DecoderADPCM_MTAF::adpcm_mtaf_expand_nibble without changing state
   uint8_t quantize(int ch, int16_t target) {
     ADPCMChannelStatus *cs = &s->status[ch];
@@ -1869,6 +1910,10 @@ class EncoderADPCM_DTK : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
 
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     if (channels() != 2) return AVERROR(AVERROR_INVALID);
     memset(&s->status, 0, sizeof(s->status));
@@ -1894,8 +1939,6 @@ class EncoderADPCM_DTK : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   int unit_nibbles_[UNIT_SAMPLES];
 
   // decoder's predictor for selector p
@@ -1974,6 +2017,10 @@ class EncoderADPCM_ZORK : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
 
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
     memset(&s->status, 0, sizeof(s->status));
@@ -1991,8 +2038,6 @@ class EncoderADPCM_ZORK : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   // mirrors DecoderADPCM_ZORK::adpcm_zork_expand_nibble without touching the
   // state; returns the reconstructed sample and the step index it leads to
   static int zork_reconstruct(int predictor, int step_index, uint8_t nibble,
@@ -2050,6 +2095,10 @@ class EncoderADPCM_XMD : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
 
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
     avctx.frame_size = FRAME_SIZE;
@@ -2070,8 +2119,6 @@ class EncoderADPCM_XMD : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   // x(k) returns the k-th sample of this block for channel ch
   void encodeBlock(uint8_t *out, int ch, int start, int nch) {
     int x[BLOCK];
@@ -2133,6 +2180,10 @@ class EncoderADPCM_IMA_CUNNING : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
 
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
     memset(&s->status, 0, sizeof(s->status));
@@ -2155,8 +2206,6 @@ class EncoderADPCM_IMA_CUNNING : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   // mirrors DecoderADPCM_IMA_CUNNING::adpcm_ima_cunning_expand_nibble
   static int cunning_reconstruct(int predictor, int step_index, int nibble,
                                  int *next_index) {
@@ -2201,6 +2250,10 @@ class EncoderADPCM_IMA_MTF : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
 
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
     memset(&s->status, 0, sizeof(s->status));
@@ -2223,8 +2276,6 @@ class EncoderADPCM_IMA_MTF : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   // mirrors DecoderADPCM_IMA_MTF::adpcm_ima_mtf_expand_nibble
   static int mtf_reconstruct(int predictor, int step_index, int nibble,
                              int *next_index) {
@@ -2272,6 +2323,14 @@ class EncoderADPCM_SBPRO_X : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
 
+
+  int packetSize(const AVFrame *frame) {
+    return started() ? avctx.block_align : firstPacketBytes();
+  }
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     const int ch = channels();
     if (!(ch == 1 || (ch == 2 && codecID() != AV_CODEC_ID_ADPCM_SBPRO_3)))
@@ -2284,10 +2343,6 @@ class EncoderADPCM_SBPRO_X : public ADPCMEncoder {
     avctx.frame_size = frame_;
     avctx.block_align = frame_ * ch / samplesPerByte();
     return AV_OK;
-  }
-
-  int packetSize(const AVFrame *frame) {
-    return started() ? avctx.block_align : firstPacketBytes();
   }
 
   int adpcm_encode_frame_impl(AVPacket *avpkt, const AVFrame *frame,
@@ -2339,8 +2394,6 @@ class EncoderADPCM_SBPRO_X : public ADPCMEncoder {
     carry_ = carry_new;
     return AV_OK;
   }
-
- protected:
   int frame_ = 0;  // samples per channel in a full packet
   int carry_ = 0;  // samples per channel kept from the previous frame
   int16_t carry_buf_[2][3] = {{0}};
@@ -2455,6 +2508,10 @@ class EncoderADPCM_XA : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
 
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
     memset(&s->status, 0, sizeof(s->status));
@@ -2502,8 +2559,6 @@ class EncoderADPCM_XA : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   // Searches filter and shift for one 28 sample segment on channel ch, writes
   // the nibbles and commits the history. Returns the header byte.
   int encodeSegment(int ch, const int *x, uint8_t *nib) {
@@ -2573,6 +2628,10 @@ class EncoderADPCM_EA : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
 
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     if (channels() != 2) return AVERROR(AVERROR_INVALID);
     memset(&s->status, 0, sizeof(s->status));
@@ -2614,8 +2673,6 @@ class EncoderADPCM_EA : public ADPCMEncoder {
     // terminator stays zero from the memset
     return AV_OK;
   }
-
- protected:
   static void put16(uint8_t *p, int v) {
     p[0] = v & 0xFF;
     p[1] = ((uint16_t)v >> 8) & 0xFF;
@@ -2692,6 +2749,10 @@ class EncoderADPCM_EA_RX : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
 
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 6) return AVERROR(AVERROR_INVALID);
     memset(&s->status, 0, sizeof(s->status));
@@ -2737,8 +2798,6 @@ class EncoderADPCM_EA_RX : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   AVCodecID variant_;
 
   int headerSize() { return 4 + 4 * channels(); }
@@ -2823,6 +2882,10 @@ class EncoderADPCM_EA_XAS : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
 
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 6) return AVERROR(AVERROR_INVALID);
     avctx.frame_size = FRAME_SIZE;
@@ -2842,8 +2905,6 @@ class EncoderADPCM_EA_XAS : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   void encodeChunk(const int *x, uint8_t *out) {
     uint8_t data[4][15];
     for (int g = 0; g < 4; g++) {
@@ -2937,6 +2998,10 @@ class EncoderADPCM_EA_MAXIS_XA : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
 
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
     memset(&s->status, 0, sizeof(s->status));
@@ -2964,8 +3029,6 @@ class EncoderADPCM_EA_MAXIS_XA : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   // best header for one channel; stores its nibbles and commits the history
   int encodeChannel(int ch, int *nibbles) {
     ADPCMChannelStatus *cs = &s->status[ch];
@@ -3029,6 +3092,10 @@ class EncoderADPCM_4XM : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
 
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
     memset(&s->status, 0, sizeof(s->status));
@@ -3062,8 +3129,6 @@ class EncoderADPCM_4XM : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   uint8_t quantize(int ch, int16_t sample) {
     return adpcm_ima_quantize(&s->status[ch], sample, 4);
   }
@@ -3083,6 +3148,10 @@ class EncoderADPCM_IMA_EACS : public ADPCMEncoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_EA_EACS);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+
+
+
+ protected:
 
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
@@ -3131,8 +3200,6 @@ class EncoderADPCM_IMA_EACS : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   uint8_t quantize(int ch, int16_t sample) {
     return adpcm_ima_quantize(&s->status[ch], sample, 3);
   }
@@ -3152,6 +3219,10 @@ class EncoderADPCM_IMA_APC : public ADPCMEncoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_APC);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+
+
+
+ protected:
 
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
@@ -3181,8 +3252,6 @@ class EncoderADPCM_IMA_APC : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   uint8_t quantize(int ch, int16_t sample) {
     return adpcm_ima_quantize(&s->status[ch], sample, 3);
   }
@@ -3202,6 +3271,10 @@ class EncoderADPCM_IMA_SMJPEG : public ADPCMEncoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_SMJPEG);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+
+
+
+ protected:
 
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
@@ -3243,8 +3316,6 @@ class EncoderADPCM_IMA_SMJPEG : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   // evaluates every nibble with the decoder's QT reconstruction and keeps the
   // closest one, then advances the state exactly as the decoder does
   uint8_t quantize(int ch, int16_t sample) {
@@ -3288,6 +3359,10 @@ class EncoderADPCM_IMA_MOFLEX : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
 
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
     memset(&s->status, 0, sizeof(s->status));
@@ -3326,8 +3401,6 @@ class EncoderADPCM_IMA_MOFLEX : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   uint8_t quantize(int ch, int16_t sample) {
     return adpcm_ima_quantize(&s->status[ch], sample, 3);
   }
@@ -3347,6 +3420,10 @@ class EncoderADPCM_IMA_RAD : public ADPCMEncoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_RAD);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+
+
+
+ protected:
 
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
@@ -3382,8 +3459,6 @@ class EncoderADPCM_IMA_RAD : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   uint8_t quantize(int ch, int16_t sample) {
     return adpcm_ima_quantize(&s->status[ch], sample, 3);
   }
@@ -3403,6 +3478,10 @@ class EncoderADPCM_IMA_ISS : public ADPCMEncoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_ISS);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+
+
+
+ protected:
 
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
@@ -3445,8 +3524,6 @@ class EncoderADPCM_IMA_ISS : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   uint8_t quantize(int ch, int16_t sample) {
     return adpcm_ima_quantize(&s->status[ch], sample, 3);
   }
@@ -3467,6 +3544,10 @@ class EncoderADPCM_IMA_DK3 : public ADPCMEncoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_DK3);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+
+
+
+ protected:
 
   int adpcm_encode_init_impl() {
     // the decoder works on a sum/diff pair, so only stereo is supported
@@ -3522,8 +3603,6 @@ class EncoderADPCM_IMA_DK3 : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   uint8_t quantize(int ch, int target) {
     return adpcm_ima_quantize(&s->status[ch], target, 3);
   }
@@ -3544,6 +3623,10 @@ class EncoderADPCM_CT : public ADPCMEncoder {
     setCodecID(AV_CODEC_ID_ADPCM_CT);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
   }
+
+
+
+ protected:
 
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
@@ -3574,8 +3657,6 @@ class EncoderADPCM_CT : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   // evaluates the decoder's update for every nibble, picks the one whose
   // reconstructed value is closest to the input, then advances the state
   uint8_t quantize(int ch, int16_t sample) {
@@ -3614,6 +3695,10 @@ class EncoderADPCM_AFC : public ADPCMEncoder {
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
 
+
+
+ protected:
+
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 6) return AVERROR(AVERROR_INVALID);
     memset(&s->status, 0, sizeof(s->status));
@@ -3631,8 +3716,6 @@ class EncoderADPCM_AFC : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   void encodeSubframe(ADPCMChannelStatus *cs, const int16_t *in, uint8_t *out) {
     int index = 0, exp = 0;
     encodeDSPSubframe(cs, in, SUBFRAME_SAMPLES, afc_coeffs[0], afc_coeffs[1],
@@ -3656,6 +3739,10 @@ class EncoderADPCM_THP : public ADPCMEncoder {
     setCodecID(id);
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
+
+
+
+ protected:
 
   int adpcm_encode_init_impl() {
     if (channels() < 1 || channels() > 6) return AVERROR(AVERROR_INVALID);
@@ -3705,8 +3792,6 @@ class EncoderADPCM_THP : public ADPCMEncoder {
     }
     return AV_OK;
   }
-
- protected:
   bool isLE() { return codecID() == AV_CODEC_ID_ADPCM_THP_LE; }
 
   void put16(uint8_t *p, int v) {
