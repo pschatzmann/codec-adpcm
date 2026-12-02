@@ -1,4 +1,5 @@
 var searchData=
 [
-  ['packetsize_0',['packetsize',['../classadpcm__ffmpeg_1_1ADPCMEncoder.html#a21c446449e2d4400485b65540f862e23',1,'adpcm_ffmpeg::ADPCMEncoder::packetSize()'],['../classadpcm__ffmpeg_1_1EncoderADPCM__SBPRO__X.html#a9ddb81b54f026d074601670666739b0b',1,'adpcm_ffmpeg::EncoderADPCM_SBPRO_X::packetSize()']]]
+  ['init_0',['init',['../classadpcm__ffmpeg_1_1BitReader.html#a14370b492626882055d6f3b6af906e5a',1,'adpcm_ffmpeg::BitReader']]],
+  ['initbytes_1',['initBytes',['../classadpcm__ffmpeg_1_1BitReader.html#a772c933d882fdf9c8cba62dce0e01204',1,'adpcm_ffmpeg::BitReader']]]
 ];

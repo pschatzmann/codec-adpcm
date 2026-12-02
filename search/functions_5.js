@@ -1,4 +1,5 @@
 var searchData=
 [
-  ['operator_3d_0',['operator=',['../classadpcm__ffmpeg_1_1ADPCMVector.html#a7403fb46cce40ea1ddc0ef3bd2d96196',1,'adpcm_ffmpeg::ADPCMVector::operator=(ADPCMVector &amp;&amp;moveFrom)'],['../classadpcm__ffmpeg_1_1ADPCMVector.html#a2b802ba8985e81527037e3874218f9a5',1,'adpcm_ffmpeg::ADPCMVector::operator=(const ADPCMVector&lt; T &gt; &amp;copyFrom)']]]
+  ['get_5fnb_5fsamples_0',['get_nb_samples',['../classadpcm__ffmpeg_1_1ADPCMDecoder.html#ab8be3efe786f71d7ee20559d4d3b5019',1,'adpcm_ffmpeg::ADPCMDecoder']]],
+  ['getdatasource_1',['getDataSource',['../classadpcm__ffmpeg_1_1ADPCMDecoder.html#ae4dafde02b1ff0e5699759dbb476b90d',1,'adpcm_ffmpeg::ADPCMDecoder']]]
 ];

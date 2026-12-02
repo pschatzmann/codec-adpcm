@@ -32,6 +32,6 @@
 <area shape="rect" id="Node000016" href="$classadpcm__ffmpeg_1_1ADPCMVector.html" title=" " alt="" coords="854,406,1085,468"/>
 <area shape="poly" id="edge17_Node000016_Node000015" title=" " alt="" coords="589,396,857,425,851,426,589,402"/>
 <area shape="poly" id="edge16_Node000003_Node000016" title=" " alt="" coords="1100,442,1178,433,1218,423,1254,409,1298,380,1334,344,1363,307,1382,281,1386,278,1367,310,1338,347,1301,384,1257,414,1219,429,1179,439,1100,447"/>
-<area shape="rect" id="Node000017" href="$structadpcm__ffmpeg_1_1GetByteContext.html" title=" " alt="" coords="854,493,1085,520"/>
-<area shape="poly" id="edge18_Node000003_Node000017" title=" " alt="" coords="1100,508,1180,495,1218,482,1254,464,1280,444,1304,421,1342,368,1369,317,1385,281,1390,278,1374,319,1346,371,1308,425,1284,449,1257,469,1220,487,1181,500,1101,513"/>
+<area shape="rect" id="Node000017" href="$classadpcm__ffmpeg_1_1ByteReader.html" title="Bounds checked reader for a memory buffer. Reads past the end return 0 and move the position to the e..." alt="" coords="868,493,1071,520"/>
+<area shape="poly" id="edge18_Node000003_Node000017" title=" " alt="" coords="1086,509,1129,505,1172,497,1215,484,1254,464,1280,444,1304,421,1342,368,1369,317,1385,281,1390,278,1374,319,1346,371,1308,425,1284,449,1257,469,1217,488,1174,502,1129,510,1087,514"/>
 </map>

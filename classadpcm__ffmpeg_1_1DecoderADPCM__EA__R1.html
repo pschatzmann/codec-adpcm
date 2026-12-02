@@ -134,8 +134,8 @@ Collaboration diagram for adpcm_ffmpeg::DecoderADPCM_EA_R1:</div>
 <area shape="rect" href="classadpcm__ffmpeg_1_1ADPCMVector.html" title=" " alt="" coords="854,406,1085,468"/>
 <area shape="poly" title=" " alt="" coords="589,396,857,425,851,426,589,402"/>
 <area shape="poly" title=" " alt="" coords="1100,442,1178,433,1218,423,1254,409,1298,380,1334,344,1363,307,1382,281,1386,278,1367,310,1338,347,1301,384,1257,414,1219,429,1179,439,1100,447"/>
-<area shape="rect" href="structadpcm__ffmpeg_1_1GetByteContext.html" title=" " alt="" coords="854,493,1085,520"/>
-<area shape="poly" title=" " alt="" coords="1100,508,1180,495,1218,482,1254,464,1280,444,1304,421,1342,368,1369,317,1385,281,1390,278,1374,319,1346,371,1308,425,1284,449,1257,469,1220,487,1181,500,1101,513"/>
+<area shape="rect" href="classadpcm__ffmpeg_1_1ByteReader.html" title="Bounds checked reader for a memory buffer. Reads past the end return 0 and move the position to the e..." alt="" coords="868,493,1071,520"/>
+<area shape="poly" title=" " alt="" coords="1086,509,1129,505,1172,497,1215,484,1254,464,1280,444,1304,421,1342,368,1369,317,1385,281,1390,278,1374,319,1346,371,1308,425,1284,449,1257,469,1217,488,1174,502,1129,510,1087,514"/>
 </map>
 <center><span class="legend">[<a href="graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
@@ -223,8 +223,8 @@ Protected Member Functions</h2></td></tr>
 <tr class="memitem:af37b98df17be5028cf1b7c358b6b77cc" id="r_af37b98df17be5028cf1b7c358b6b77cc"><td class="memItemLeft" align="right" valign="top"><a id="af37b98df17be5028cf1b7c358b6b77cc" name="af37b98df17be5028cf1b7c358b6b77cc"></a>
 <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int16_t</a>&#160;</td><td class="memItemRight" valign="bottom"><b>adpcm_yamaha_expand_nibble</b> (<a class="el" href="structadpcm__ffmpeg_1_1ADPCMChannelStatus.html">ADPCMChannelStatus</a> *c, <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint8_t</a> nibble)</td></tr>
 <tr class="separator:af37b98df17be5028cf1b7c358b6b77cc"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a385a9d3183e3880bc6bc383f18f600b9" id="r_a385a9d3183e3880bc6bc383f18f600b9"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classadpcm__ffmpeg_1_1ADPCMDecoder.html#a385a9d3183e3880bc6bc383f18f600b9">get_nb_samples</a> (<a class="el" href="structadpcm__ffmpeg_1_1GetByteContext.html">GetByteContext</a> *gb, <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a> buf_size, <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a> *coded_samples, <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a> *approx_nb_samples)</td></tr>
-<tr class="separator:a385a9d3183e3880bc6bc383f18f600b9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab8be3efe786f71d7ee20559d4d3b5019" id="r_ab8be3efe786f71d7ee20559d4d3b5019"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classadpcm__ffmpeg_1_1ADPCMDecoder.html#ab8be3efe786f71d7ee20559d4d3b5019">get_nb_samples</a> (<a class="el" href="classadpcm__ffmpeg_1_1ByteReader.html">ByteReader</a> &amp;gb, <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a> buf_size, <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a> *coded_samples, <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a> *approx_nb_samples)</td></tr>
+<tr class="separator:ab8be3efe786f71d7ee20559d4d3b5019"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aeb4de679e270ce453d7bb86ad44cca77" id="r_aeb4de679e270ce453d7bb86ad44cca77"><td class="memItemLeft" align="right" valign="top"><a id="aeb4de679e270ce453d7bb86ad44cca77" name="aeb4de679e270ce453d7bb86ad44cca77"></a>
 <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">virtual</a> <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">void</a>&#160;</td><td class="memItemRight" valign="bottom"><b>adpcm_flush</b> ()</td></tr>
 <tr class="memdesc:aeb4de679e270ce453d7bb86ad44cca77"><td class="mdescLeft">&#160;</td><td class="mdescRight">Flush decoder. <br /></td></tr>
@@ -311,9 +311,9 @@ DataSource&#160;</td><td class="memItemRight" valign="bottom"><b>data_source</b>
 <tr class="memitem:ac24030760c5a5fc71fccf75f1b8f7ca7" id="r_ac24030760c5a5fc71fccf75f1b8f7ca7"><td class="memItemLeft" align="right" valign="top"><a id="ac24030760c5a5fc71fccf75f1b8f7ca7" name="ac24030760c5a5fc71fccf75f1b8f7ca7"></a>
 <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a>&#160;</td><td class="memItemRight" valign="bottom"><b>ret</b></td></tr>
 <tr class="separator:ac24030760c5a5fc71fccf75f1b8f7ca7"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a9cbfda3d23791d51c81df2a60ea661c0" id="r_a9cbfda3d23791d51c81df2a60ea661c0"><td class="memItemLeft" align="right" valign="top"><a id="a9cbfda3d23791d51c81df2a60ea661c0" name="a9cbfda3d23791d51c81df2a60ea661c0"></a>
-<a class="el" href="structadpcm__ffmpeg_1_1GetByteContext.html">GetByteContext</a>&#160;</td><td class="memItemRight" valign="bottom"><b>gb</b></td></tr>
-<tr class="separator:a9cbfda3d23791d51c81df2a60ea661c0"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7d00818a0ef857c96651e7b689a1c428" id="r_a7d00818a0ef857c96651e7b689a1c428"><td class="memItemLeft" align="right" valign="top"><a id="a7d00818a0ef857c96651e7b689a1c428" name="a7d00818a0ef857c96651e7b689a1c428"></a>
+<a class="el" href="classadpcm__ffmpeg_1_1ByteReader.html">ByteReader</a>&#160;</td><td class="memItemRight" valign="bottom"><b>gb</b></td></tr>
+<tr class="separator:a7d00818a0ef857c96651e7b689a1c428"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a2c85209e06dec124bb7d57d3be45cfb7" id="r_a2c85209e06dec124bb7d57d3be45cfb7"><td class="memItemLeft" align="right" valign="top"><a id="a2c85209e06dec124bb7d57d3be45cfb7" name="a2c85209e06dec124bb7d57d3be45cfb7"></a>
 <a class="el" href="structadpcm__ffmpeg_1_1AVCodecContext.html">AVCodecContext</a>&#160;</td><td class="memItemRight" valign="bottom"><b>avctx</b></td></tr>
 <tr class="separator:a2c85209e06dec124bb7d57d3be45cfb7"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -396,8 +396,8 @@ DataSource&#160;</td><td class="memItemRight" valign="bottom"><b>data_source</b>
 
 </div>
 </div>
-<a id="a385a9d3183e3880bc6bc383f18f600b9" name="a385a9d3183e3880bc6bc383f18f600b9"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a385a9d3183e3880bc6bc383f18f600b9">&#9670;&#160;</a></span>get_nb_samples()</h2>
+<a id="ab8be3efe786f71d7ee20559d4d3b5019" name="ab8be3efe786f71d7ee20559d4d3b5019"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab8be3efe786f71d7ee20559d4d3b5019">&#9670;&#160;</a></span>get_nb_samples()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -408,7 +408,7 @@ DataSource&#160;</td><td class="memItemRight" valign="bottom"><b>data_source</b>
         <tr>
           <td class="memname"><a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a> adpcm_ffmpeg::ADPCMDecoder::get_nb_samples </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="structadpcm__ffmpeg_1_1GetByteContext.html">GetByteContext</a> *&#160;</td>
+          <td class="paramtype"><a class="el" href="classadpcm__ffmpeg_1_1ByteReader.html">ByteReader</a> &amp;&#160;</td>
           <td class="paramname"><em>gb</em>, </td>
         </tr>
         <tr>
