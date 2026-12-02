@@ -24,9 +24,11 @@ This library can be used directly with cmake or as an Arduino library. However I
 
 # Class Documentation
 
+The API documentation is generated with [Doxygen](https://www.doxygen.nl/) and published to [GitHub Pages](https://pschatzmann.github.io/codec-adpcm/) on every push to `main` (see [doxygen-gh-pages.yml](.github/workflows/doxygen-gh-pages.yml)).
+
 - [Class and ID Overview](https://github.com/pschatzmann/adpcm/wiki/Codecs-Overview)
-- [Encoder](https://pschatzmann.github.io/codec-adpcm/docs/html/classadpcm__ffmpeg_1_1ADPCMEncoder.html)
-- [Decoder](https://pschatzmann.github.io/codec-adpcm/docs/html/classadpcm__ffmpeg_1_1ADPCMDecoder.html)
+- [Encoder](https://pschatzmann.github.io/codec-adpcm/classadpcm__ffmpeg_1_1ADPCMEncoder.html)
+- [Decoder](https://pschatzmann.github.io/codec-adpcm/classadpcm__ffmpeg_1_1ADPCMDecoder.html)
 
 
 
