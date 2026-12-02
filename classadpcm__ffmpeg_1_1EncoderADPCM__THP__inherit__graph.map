@@ -1,0 +1,7 @@
+<map id="adpcm_ffmpeg::EncoderADPCM_THP" name="adpcm_ffmpeg::EncoderADPCM_THP">
+<area shape="rect" id="Node000001" title="GameCube THP ADPCM encoder (big and little endian variants). A packet holds an 8 byte header (unused ..." alt="" coords="5,157,265,184"/>
+<area shape="rect" id="Node000002" href="$classadpcm__ffmpeg_1_1ADPCMEncoder.html" title=" " alt="" coords="22,81,248,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="137,123,137,157,133,155,133,126"/>
+<area shape="rect" id="Node000003" href="$classadpcm__ffmpeg_1_1ADPCMCodec.html" title="Common ADPCM Functionality." alt="" coords="28,5,242,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="136,47,138,81,132,80,134,51"/>
+</map>

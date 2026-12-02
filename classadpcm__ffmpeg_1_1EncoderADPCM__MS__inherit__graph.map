@@ -1,0 +1,9 @@
+<map id="adpcm_ffmpeg::EncoderADPCM_MS" name="adpcm_ffmpeg::EncoderADPCM_MS">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,249,259,277"/>
+<area shape="rect" id="Node000002" href="$classadpcm__ffmpeg_1_1ADPCMEncoderTrellis.html" title=" " alt="" coords="19,157,245,201"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="134,215,134,250,130,247,130,219"/>
+<area shape="rect" id="Node000003" href="$classadpcm__ffmpeg_1_1ADPCMEncoder.html" title=" " alt="" coords="19,81,245,109"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="133,122,135,157,129,155,131,127"/>
+<area shape="rect" id="Node000004" href="$classadpcm__ffmpeg_1_1ADPCMCodec.html" title="Common ADPCM Functionality." alt="" coords="25,5,239,33"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="133,46,135,81,129,80,131,51"/>
+</map>

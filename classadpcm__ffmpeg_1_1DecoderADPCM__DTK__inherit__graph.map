@@ -1,0 +1,7 @@
+<map id="adpcm_ffmpeg::DecoderADPCM_DTK" name="adpcm_ffmpeg::DecoderADPCM_DTK">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,157,268,184"/>
+<area shape="rect" id="Node000002" href="$classadpcm__ffmpeg_1_1ADPCMDecoder.html" title="ADPCM Decoder." alt="" coords="22,81,251,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="138,123,139,157,134,155,135,126"/>
+<area shape="rect" id="Node000003" href="$classadpcm__ffmpeg_1_1ADPCMCodec.html" title="Common ADPCM Functionality." alt="" coords="29,5,244,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="138,47,139,81,134,80,135,51"/>
+</map>

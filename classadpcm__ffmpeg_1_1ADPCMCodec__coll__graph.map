@@ -1,0 +1,15 @@
+<map id="adpcm_ffmpeg::ADPCMCodec" name="adpcm_ffmpeg::ADPCMCodec">
+<area shape="rect" id="Node000001" title="Common ADPCM Functionality." alt="" coords="741,74,955,102"/>
+<area shape="rect" id="Node000002" href="$structadpcm__ffmpeg_1_1AVCodecContext.html" title="C API context for encoder and decoder." alt="" coords="349,14,583,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="582,42,717,62,769,73,763,73,717,68,582,47"/>
+<area shape="rect" id="Node000003" href="$structadpcm__ffmpeg_1_1ADPCMEncodeContext.html" title=" " alt="" coords="355,65,576,110"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="592,85,743,87,738,88,592,90"/>
+<area shape="rect" id="Node000004" href="$structadpcm__ffmpeg_1_1ADPCMChannelStatus.html" title=" " alt="" coords="5,5,233,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="248,47,358,68,353,69,248,53"/>
+<area shape="rect" id="Node000005" href="$structadpcm__ffmpeg_1_1TrellisPath.html" title=" " alt="" coords="23,74,215,102"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="230,85,357,87,352,89,231,90"/>
+<area shape="rect" id="Node000006" href="$structadpcm__ffmpeg_1_1TrellisNode.html" title=" " alt="" coords="20,139,218,167"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="233,139,324,124,388,111,393,110,325,130,234,144"/>
+<area shape="rect" id="Node000007" href="$classadpcm__ffmpeg_1_1ADPCMVector.html" title=" " alt="" coords="358,135,574,179"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="589,132,765,102,771,102,589,137"/>
+</map>

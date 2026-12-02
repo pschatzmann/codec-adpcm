@@ -1,0 +1,13 @@
+<map id="adpcm_ffmpeg::DecoderADPCM_SBPRO_X" name="adpcm_ffmpeg::DecoderADPCM_SBPRO_X">
+<area shape="rect" id="Node000001" title=" " alt="" coords="544,75,772,119"/>
+<area shape="rect" id="Node000004" href="$classadpcm__ffmpeg_1_1DecoderADPCM__SBPRO__2.html" title=" " alt="" coords="820,5,1049,50"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="765,68,840,51,845,50,766,73"/>
+<area shape="rect" id="Node000005" href="$classadpcm__ffmpeg_1_1DecoderADPCM__SBPRO__3.html" title=" " alt="" coords="820,75,1049,119"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="788,94,823,97,817,97,788,100"/>
+<area shape="rect" id="Node000006" href="$classadpcm__ffmpeg_1_1DecoderADPCM__SBPRO__4.html" title=" " alt="" coords="820,144,1049,189"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="765,121,845,144,840,143,765,126"/>
+<area shape="rect" id="Node000002" href="$classadpcm__ffmpeg_1_1ADPCMDecoder.html" title="ADPCM Decoder." alt="" coords="268,83,496,111"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="511,94,546,97,541,97,512,100"/>
+<area shape="rect" id="Node000003" href="$classadpcm__ffmpeg_1_1ADPCMCodec.html" title="Common ADPCM Functionality." alt="" coords="5,83,220,111"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="235,94,270,96,265,98,235,100"/>
+</map>

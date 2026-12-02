@@ -1,0 +1,7 @@
+<map id="adpcm_ffmpeg::EncoderADPCM_MTAF" name="adpcm_ffmpeg::EncoderADPCM_MTAF">
+<area shape="rect" id="Node000001" title="MTAF encoder (even channel counts). Each channel pair starts with a 16 byte header: 4 unused bytes,..." alt="" coords="5,157,275,184"/>
+<area shape="rect" id="Node000002" href="$classadpcm__ffmpeg_1_1ADPCMEncoder.html" title=" " alt="" coords="27,81,253,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="142,123,142,157,138,155,138,126"/>
+<area shape="rect" id="Node000003" href="$classadpcm__ffmpeg_1_1ADPCMCodec.html" title="Common ADPCM Functionality." alt="" coords="33,5,247,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="141,47,143,81,137,80,139,51"/>
+</map>

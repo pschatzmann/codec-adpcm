@@ -1,0 +1,19 @@
+<map id="adpcm_ffmpeg::ADPCMEncoderTrellis" name="adpcm_ffmpeg::ADPCMEncoderTrellis">
+<area shape="rect" id="Node000001" title=" " alt="" coords="542,175,768,219"/>
+<area shape="rect" id="Node000004" href="$classadpcm__ffmpeg_1_1EncoderADPCM__IMA__AMV.html" title=" " alt="" coords="834,5,1061,50"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="686,161,743,109,778,83,815,60,841,52,846,50,818,65,781,87,746,113,689,166"/>
+<area shape="rect" id="Node000005" href="$classadpcm__ffmpeg_1_1EncoderADPCM__IMA__QT.html" title="QuickTime IMA ADPCM encoder (mono or stereo). Each channel is a 34 byte block: a big&#45;endian 16&#45;bit he..." alt="" coords="834,75,1061,119"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="721,166,815,129,852,121,857,119,817,134,723,171"/>
+<area shape="rect" id="Node000006" href="$classadpcm__ffmpeg_1_1EncoderADPCM__IMA__WAV.html" title=" " alt="" coords="834,144,1061,189"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="784,181,836,178,831,179,784,186"/>
+<area shape="rect" id="Node000007" href="$classadpcm__ffmpeg_1_1EncoderADPCM__MS.html" title=" " alt="" coords="821,212,1074,240"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="784,207,823,213,818,214,784,213"/>
+<area shape="rect" id="Node000008" href="$classadpcm__ffmpeg_1_1EncoderADPCM__SWF.html" title=" " alt="" coords="816,264,1079,292"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="732,222,817,249,870,264,865,264,816,254,731,228"/>
+<area shape="rect" id="Node000009" href="$classadpcm__ffmpeg_1_1EncoderADPCM__YAMAHA.html" title=" " alt="" coords="834,316,1061,361"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="697,226,753,265,817,301,849,316,844,315,815,306,750,270,696,232"/>
+<area shape="rect" id="Node000002" href="$classadpcm__ffmpeg_1_1ADPCMEncoder.html" title=" " alt="" coords="268,183,494,211"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="510,194,544,197,539,197,510,200"/>
+<area shape="rect" id="Node000003" href="$classadpcm__ffmpeg_1_1ADPCMCodec.html" title="Common ADPCM Functionality." alt="" coords="5,183,220,211"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="234,194,270,196,265,198,236,200"/>
+</map>

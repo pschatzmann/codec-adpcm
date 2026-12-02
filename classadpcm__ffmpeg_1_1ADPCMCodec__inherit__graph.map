@@ -1,0 +1,99 @@
+<map id="adpcm_ffmpeg::ADPCMCodec" name="adpcm_ffmpeg::ADPCMCodec">
+<area shape="rect" id="Node000001" title="Common ADPCM Functionality." alt="" coords="5,2017,220,2045"/>
+<area shape="rect" id="Node000002" href="$classadpcm__ffmpeg_1_1ADPCMDecoder.html" title="ADPCM Decoder." alt="" coords="268,1331,496,1358"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="122,2002,375,1356,375,1361,127,2004"/>
+<area shape="rect" id="Node000052" href="$classadpcm__ffmpeg_1_1ADPCMEncoder.html" title=" " alt="" coords="269,2704,495,2732"/>
+<area shape="poly" id="edge44_Node000001_Node000052" title=" " alt="" coords="127,2058,378,2703,372,2704,123,2061"/>
+<area shape="rect" id="Node000003" href="$classadpcm__ffmpeg_1_1DecoderADPCM__4XM.html" title=" " alt="" coords="548,5,813,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="382,1315,399,1052,432,647,454,441,480,258,509,120,525,73,542,44,560,31,557,36,546,48,530,75,514,121,485,259,460,442,437,648,404,1053,387,1315"/>
+<area shape="rect" id="Node000004" href="$classadpcm__ffmpeg_1_1DecoderADPCM__AFC.html" title=" " alt="" coords="550,57,811,85"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="382,1315,400,1063,433,674,456,476,482,301,510,169,526,124,542,96,561,83,558,88,546,100,531,126,515,170,487,302,461,477,439,675,405,1063,388,1316"/>
+<area shape="rect" id="Node000005" href="$classadpcm__ffmpeg_1_1DecoderADPCM__AGM.html" title=" " alt="" coords="548,109,814,137"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="380,1315,381,1087,387,919,398,736,417,551,446,382,465,307,487,242,513,189,542,148,561,135,558,140,546,152,517,191,492,244,470,309,452,383,423,552,403,736,392,920,387,1088,385,1315"/>
+<area shape="rect" id="Node000006" href="$classadpcm__ffmpeg_1_1DecoderADPCM__AICA.html" title=" " alt="" coords="548,161,814,189"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="380,1315,383,1096,389,935,401,760,421,584,450,423,468,352,489,290,514,239,542,200,561,187,558,192,546,204,518,241,494,292,473,353,455,424,426,585,407,760,395,935,388,1096,386,1315"/>
+<area shape="rect" id="Node000007" href="$classadpcm__ffmpeg_1_1DecoderADPCM__ARGO.html" title=" " alt="" coords="544,213,817,241"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="380,1315,385,1104,392,951,404,784,424,617,453,464,471,396,491,337,515,289,542,252,561,239,558,244,546,256,520,291,496,339,476,398,458,465,430,618,410,785,397,951,390,1105,386,1315"/>
+<area shape="rect" id="Node000008" href="$classadpcm__ffmpeg_1_1DecoderADPCM__CT.html" title=" " alt="" coords="554,265,807,293"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="381,1314,386,1113,394,967,408,809,428,650,456,504,473,441,493,385,516,339,542,304,561,291,558,296,546,308,521,342,498,387,478,442,461,506,433,651,413,809,400,968,392,1113,386,1315"/>
+<area shape="rect" id="Node000009" href="$classadpcm__ffmpeg_1_1DecoderADPCM__DTK.html" title=" " alt="" coords="550,317,812,345"/>
+<area shape="poly" id="edge8_Node000002_Node000009" title=" " alt="" coords="381,1315,388,1122,397,984,411,833,431,683,459,546,476,485,495,432,517,389,542,356,561,343,558,348,546,360,522,392,500,435,481,487,464,547,436,684,416,834,402,984,393,1122,386,1315"/>
+<area shape="rect" id="Node000010" href="$classadpcm__ffmpeg_1_1DecoderADPCM__EA.html" title=" " alt="" coords="554,369,807,397"/>
+<area shape="poly" id="edge9_Node000002_Node000010" title=" " alt="" coords="381,1315,390,1131,399,1000,414,857,434,715,462,585,478,528,497,479,518,438,542,407,559,395,556,400,546,410,523,440,502,481,483,530,467,587,439,716,419,858,404,1000,395,1131,387,1315"/>
+<area shape="rect" id="Node000011" href="$classadpcm__ffmpeg_1_1DecoderADPCM__EA__MAXIS__XA.html" title=" " alt="" coords="566,421,795,466"/>
+<area shape="poly" id="edge10_Node000002_Node000011" title=" " alt="" coords="382,1315,393,1145,404,1024,420,893,441,762,468,642,501,543,521,505,542,476,568,459,565,463,546,480,525,508,506,545,473,643,446,763,425,893,409,1024,398,1145,387,1316"/>
+<area shape="rect" id="Node000012" href="$classadpcm__ffmpeg_1_1DecoderADPCM__EA__RX.html" title=" " alt="" coords="566,490,795,535"/>
+<area shape="poly" id="edge11_Node000002_Node000012" title=" " alt="" coords="382,1315,396,1157,424,925,446,806,472,697,504,607,522,572,542,545,567,528,564,533,546,549,527,575,509,609,477,698,451,807,430,926,401,1157,388,1316"/>
+<area shape="rect" id="Node000016" href="$classadpcm__ffmpeg_1_1DecoderADPCM__EA__XAS.html" title=" " alt="" coords="566,560,795,604"/>
+<area shape="poly" id="edge12_Node000002_Node000016" title=" " alt="" coords="383,1315,398,1169,429,958,450,850,476,751,506,670,524,639,542,615,567,598,565,602,546,618,528,641,511,672,481,753,455,851,434,959,403,1169,388,1316"/>
+<area shape="rect" id="Node000017" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__ACORN.html" title=" " alt="" coords="566,629,795,674"/>
+<area shape="poly" id="edge13_Node000002_Node000017" title=" " alt="" coords="384,1315,401,1181,433,991,455,894,480,806,509,733,525,705,542,684,568,667,565,672,546,688,530,708,514,736,485,808,460,896,438,992,406,1182,389,1316"/>
+<area shape="rect" id="Node000018" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__ALP.html" title=" " alt="" coords="566,698,795,743"/>
+<area shape="poly" id="edge14_Node000002_Node000018" title=" " alt="" coords="385,1315,404,1193,438,1025,460,939,484,861,512,797,527,772,542,753,568,737,565,741,546,757,531,775,517,799,489,863,465,940,443,1026,409,1194,390,1316"/>
+<area shape="rect" id="Node000019" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__AMV.html" title=" " alt="" coords="566,768,795,812"/>
+<area shape="poly" id="edge15_Node000002_Node000019" title=" " alt="" coords="380,1315,386,1220,394,1157,407,1088,427,1016,456,946,493,880,542,823,567,807,564,811,546,826,498,883,460,948,432,1018,412,1089,399,1158,391,1221,386,1316"/>
+<area shape="rect" id="Node000020" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__APC.html" title=" " alt="" coords="566,837,795,882"/>
+<area shape="poly" id="edge16_Node000002_Node000020" title=" " alt="" coords="382,1314,391,1231,401,1176,416,1117,436,1056,464,996,499,940,542,892,568,876,565,881,546,896,503,944,468,999,441,1058,421,1119,406,1178,396,1232,387,1315"/>
+<area shape="rect" id="Node000021" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__APM.html" title=" " alt="" coords="566,906,795,951"/>
+<area shape="poly" id="edge17_Node000002_Node000021" title=" " alt="" coords="384,1315,397,1243,425,1147,446,1097,472,1047,504,1001,542,961,568,947,564,951,546,965,508,1004,476,1050,451,1099,430,1149,403,1244,389,1316"/>
+<area shape="rect" id="Node000022" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__CUNNING.html" title=" " alt="" coords="566,976,795,1020"/>
+<area shape="poly" id="edge18_Node000002_Node000022" title=" " alt="" coords="387,1314,405,1254,435,1178,455,1137,480,1098,509,1062,542,1030,568,1016,565,1021,546,1035,513,1065,484,1101,460,1140,440,1180,410,1256,392,1316"/>
+<area shape="rect" id="Node000023" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__DAT4.html" title=" " alt="" coords="566,1045,795,1090"/>
+<area shape="poly" id="edge19_Node000002_Node000023" title=" " alt="" coords="391,1315,413,1268,445,1209,488,1150,514,1123,542,1100,568,1087,564,1091,546,1104,518,1127,492,1153,449,1212,417,1270,396,1317"/>
+<area shape="rect" id="Node000024" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__DK3.html" title=" " alt="" coords="566,1114,795,1159"/>
+<area shape="poly" id="edge20_Node000002_Node000024" title=" " alt="" coords="398,1316,456,1242,497,1203,543,1169,570,1157,566,1161,545,1173,500,1207,460,1246,403,1319"/>
+<area shape="rect" id="Node000025" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__DK4.html" title=" " alt="" coords="566,1184,795,1228"/>
+<area shape="poly" id="edge21_Node000002_Node000025" title=" " alt="" coords="411,1319,470,1278,543,1238,577,1227,574,1231,545,1243,473,1282,415,1323"/>
+<area shape="rect" id="Node000026" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__EA__EACS.html" title=" " alt="" coords="566,1253,795,1298"/>
+<area shape="poly" id="edge22_Node000002_Node000026" title=" " alt="" coords="458,1325,583,1296,580,1300,461,1329"/>
+<area shape="rect" id="Node000027" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__EA__SEAD.html" title=" " alt="" coords="566,1322,795,1367"/>
+<area shape="poly" id="edge23_Node000002_Node000027" title=" " alt="" coords="510,1342,568,1343,564,1346,513,1347"/>
+<area shape="rect" id="Node000028" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__ISS.html" title=" " alt="" coords="566,1392,795,1436"/>
+<area shape="poly" id="edge24_Node000002_Node000028" title=" " alt="" coords="459,1360,584,1390,579,1392,461,1365"/>
+<area shape="rect" id="Node000029" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__MOFLEX.html" title=" " alt="" coords="566,1461,795,1506"/>
+<area shape="poly" id="edge25_Node000002_Node000029" title=" " alt="" coords="412,1365,473,1407,545,1446,578,1459,573,1461,543,1451,470,1411,414,1371"/>
+<area shape="rect" id="Node000030" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__MTF.html" title=" " alt="" coords="566,1530,795,1575"/>
+<area shape="poly" id="edge26_Node000002_Node000030" title=" " alt="" coords="400,1369,460,1443,500,1482,545,1516,570,1529,565,1531,543,1520,497,1486,456,1447,401,1374"/>
+<area shape="rect" id="Node000031" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__OKI.html" title=" " alt="" coords="566,1600,795,1644"/>
+<area shape="poly" id="edge27_Node000002_Node000031" title=" " alt="" coords="394,1370,417,1419,449,1477,492,1536,518,1562,546,1585,569,1599,564,1601,542,1589,514,1566,488,1539,445,1480,413,1421,394,1375"/>
+<area shape="rect" id="Node000032" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__QT.html" title=" " alt="" coords="566,1669,795,1714"/>
+<area shape="poly" id="edge28_Node000002_Node000032" title=" " alt="" coords="390,1371,410,1433,440,1509,460,1549,484,1588,513,1624,546,1654,569,1670,564,1671,542,1659,509,1627,480,1591,455,1552,435,1511,405,1435,390,1377"/>
+<area shape="rect" id="Node000033" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__RAD.html" title=" " alt="" coords="566,1738,795,1783"/>
+<area shape="poly" id="edge29_Node000002_Node000033" title=" " alt="" coords="387,1371,403,1445,430,1540,451,1590,476,1639,508,1685,546,1724,568,1740,563,1741,542,1728,504,1688,472,1642,446,1592,425,1542,397,1446,387,1376"/>
+<area shape="rect" id="Node000034" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__SMJPEG.html" title=" " alt="" coords="566,1808,795,1852"/>
+<area shape="poly" id="edge30_Node000002_Node000034" title=" " alt="" coords="385,1371,396,1457,406,1511,421,1570,441,1631,468,1690,503,1745,546,1793,569,1810,564,1811,542,1797,499,1749,464,1693,436,1633,416,1572,401,1513,391,1458,384,1377"/>
+<area shape="rect" id="Node000035" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__SSI.html" title=" " alt="" coords="566,1877,795,1922"/>
+<area shape="poly" id="edge31_Node000002_Node000035" title=" " alt="" coords="383,1371,391,1468,399,1531,412,1600,432,1671,460,1741,498,1806,546,1863,569,1879,563,1881,542,1866,493,1809,456,1743,427,1673,407,1601,394,1532,386,1469,383,1376"/>
+<area shape="rect" id="Node000036" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__WAV.html" title=" " alt="" coords="566,1946,795,1991"/>
+<area shape="poly" id="edge32_Node000002_Node000036" title=" " alt="" coords="387,1371,409,1495,443,1663,465,1749,489,1826,517,1890,531,1914,546,1932,569,1949,564,1951,542,1936,527,1917,512,1892,484,1828,460,1750,438,1664,404,1496,387,1376"/>
+<area shape="rect" id="Node000037" href="$classadpcm__ffmpeg_1_1DecoderADPCM__IMA__WS.html" title=" " alt="" coords="566,2016,795,2060"/>
+<area shape="poly" id="edge33_Node000002_Node000037" title=" " alt="" coords="387,1371,406,1507,438,1697,460,1793,485,1881,514,1953,530,1981,546,2001,569,2019,564,2020,542,2005,525,1984,509,1956,480,1883,455,1795,433,1698,401,1508,386,1376"/>
+<area shape="rect" id="Node000038" href="$classadpcm__ffmpeg_1_1DecoderADPCM__MS.html" title=" " alt="" coords="553,2084,808,2112"/>
+<area shape="poly" id="edge34_Node000002_Node000038" title=" " alt="" coords="386,1371,403,1521,432,1731,454,1839,480,1938,510,2018,527,2048,546,2071,561,2083,556,2084,542,2074,523,2051,506,2020,474,1939,448,1841,427,1732,397,1521,385,1376"/>
+<area shape="rect" id="Node000039" href="$classadpcm__ffmpeg_1_1DecoderADPCM__MTAF.html" title=" " alt="" coords="545,2136,816,2164"/>
+<area shape="poly" id="edge35_Node000002_Node000039" title=" " alt="" coords="385,1372,401,1530,429,1756,450,1872,477,1978,509,2064,526,2097,546,2121,563,2135,558,2136,542,2125,522,2100,504,2066,472,1979,445,1873,424,1757,395,1531,385,1377"/>
+<area shape="rect" id="Node000040" href="$classadpcm__ffmpeg_1_1DecoderADPCM__PSX.html" title=" " alt="" coords="550,2188,811,2216"/>
+<area shape="poly" id="edge36_Node000002_Node000040" title=" " alt="" coords="385,1371,399,1538,410,1655,426,1780,447,1905,473,2019,506,2112,525,2147,546,2173,562,2187,557,2188,542,2177,521,2150,502,2114,468,2020,442,1906,421,1781,405,1655,393,1539,384,1376"/>
+<area shape="rect" id="Node000041" href="$classadpcm__ffmpeg_1_1DecoderADPCM__SBPRO__X.html" title=" " alt="" coords="566,2240,795,2284"/>
+<area shape="poly" id="edge37_Node000002_Node000041" title=" " alt="" coords="385,1371,398,1547,409,1671,424,1804,445,1937,472,2058,506,2158,525,2197,546,2225,569,2244,564,2245,542,2229,520,2199,501,2160,467,2060,440,1938,419,1805,403,1671,393,1548,384,1377"/>
+<area shape="rect" id="Node000045" href="$classadpcm__ffmpeg_1_1DecoderADPCM__SWF.html" title=" " alt="" coords="548,2308,813,2336"/>
+<area shape="poly" id="edge38_Node000002_Node000045" title=" " alt="" coords="384,1371,394,1560,404,1694,418,1839,438,1983,466,2115,483,2173,502,2223,523,2264,546,2295,561,2307,555,2308,542,2298,518,2267,497,2225,478,2174,461,2116,433,1984,413,1839,398,1694,389,1561,383,1377"/>
+<area shape="rect" id="Node000046" href="$classadpcm__ffmpeg_1_1DecoderADPCM__THP.html" title=" " alt="" coords="550,2360,811,2388"/>
+<area shape="poly" id="edge39_Node000002_Node000046" title=" " alt="" coords="384,1372,393,1569,401,1710,415,1863,435,2015,463,2155,480,2216,500,2269,522,2313,546,2345,562,2359,557,2360,542,2349,517,2316,495,2271,475,2218,458,2156,430,2016,410,1863,396,1710,387,1570,383,1377"/>
+<area shape="rect" id="Node000048" href="$classadpcm__ffmpeg_1_1DecoderADPCM__XA.html" title=" " alt="" coords="554,2412,807,2440"/>
+<area shape="poly" id="edge40_Node000002_Node000048" title=" " alt="" coords="384,1371,391,1577,399,1726,412,1887,432,2048,460,2196,478,2260,498,2317,520,2363,546,2397,562,2412,557,2412,542,2401,516,2366,493,2319,472,2262,455,2197,427,2049,407,1887,393,1726,386,1578,383,1376"/>
+<area shape="rect" id="Node000049" href="$classadpcm__ffmpeg_1_1DecoderADPCM__XMD.html" title=" " alt="" coords="548,2464,814,2492"/>
+<area shape="poly" id="edge41_Node000002_Node000049" title=" " alt="" coords="383,1371,389,1586,396,1742,409,1911,428,2081,457,2237,475,2305,496,2364,519,2413,546,2449,562,2464,557,2464,542,2453,515,2416,491,2366,470,2306,452,2238,423,2082,403,1912,391,1742,384,1586,383,1376"/>
+<area shape="rect" id="Node000050" href="$classadpcm__ffmpeg_1_1DecoderADPCM__YAMAHA.html" title=" " alt="" coords="566,2516,795,2560"/>
+<area shape="poly" id="edge42_Node000002_Node000050" title=" " alt="" coords="383,1371,389,1595,396,1757,408,1934,427,2112,456,2276,474,2348,495,2410,519,2462,546,2501,569,2521,563,2520,542,2505,514,2465,490,2412,469,2349,451,2277,422,2113,403,1935,390,1757,384,1595,383,1376"/>
+<area shape="rect" id="Node000051" href="$classadpcm__ffmpeg_1_1DecoderADPCM__ZORK.html" title=" " alt="" coords="544,2584,817,2612"/>
+<area shape="poly" id="edge43_Node000002_Node000051" title=" " alt="" coords="385,1371,405,1624,439,2006,462,2200,487,2372,516,2502,531,2545,546,2571,560,2584,554,2583,542,2574,526,2547,511,2503,482,2373,456,2201,434,2007,400,1624,385,1377"/>
+<area shape="rect" id="Node000053" href="$classadpcm__ffmpeg_1_1ADPCMEncoderTrellis.html" title=" " alt="" coords="568,2636,794,2680"/>
+<area shape="poly" id="edge45_Node000052_Node000053" title=" " alt="" coords="469,2698,570,2680,564,2681,470,2703"/>
+<area shape="rect" id="Node000060" href="$classadpcm__ffmpeg_1_1EncoderADPCM__4XM.html" title="4XM ADPCM encoder. Header: le16 predictor per channel, then le16 step index per channel...." alt="" coords="550,2704,812,2732"/>
+<area shape="poly" id="edge46_Node000052_Node000060" title=" " alt="" coords="511,2715,552,2718,547,2718,511,2720"/>
+<area shape="rect" id="Node000061" href="$classadpcm__ffmpeg_1_1EncoderADPCM__AFC.html" title="GameCube AFC ADPCM encoder. Each channel holds one 9 byte subframe per 16 samples: a scale/coefficien..." alt="" coords="551,2756,810,2784"/>
+<area shape="poly" id="edge47_Node000052_Node000061" title=" " alt="" coords="480,2732,599,2755,594,2756,480,2738"/>
+<area shape="rect" id="Node000062" href="$classadpcm__ffmpeg_1_1EncoderADPCM__AGM.html" title="AGM encoder. Header per packet: le16 predictor and le16 step per channel. Each byte holds one time st..." alt="" coords="548,2808,813,2836"/>
+<area shape="poly" id="edge48_Node000052_Node000062" title=" " alt="" coords="422,2737,479,2766,545,2793,592,2808,586,2807,543,2798,477,2771,421,2742"/>
+</map>

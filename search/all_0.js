@@ -1,0 +1,28 @@
+var searchData=
+[
+  ['adpcm_20audio_20codec_20library_0',['ADPCM Audio Codec Library',['../index.html',1,'']]],
+  ['adpcm_5fargo_5fcompress_5fblock_1',['adpcm_argo_compress_block',['../classadpcm__ffmpeg_1_1EncoderADPCM__ARGO.html#a4622487db5ccbf59b45131b1c29ed4e0',1,'adpcm_ffmpeg::EncoderADPCM_ARGO']]],
+  ['adpcm_5fdecode_5fframe_2',['adpcm_decode_frame',['../classadpcm__ffmpeg_1_1ADPCMDecoder.html#a1b6dc9449b49d373e162ad55c5da189a',1,'adpcm_ffmpeg::ADPCMDecoder']]],
+  ['adpcm_5fdecode_5finit_3',['adpcm_decode_init',['../classadpcm__ffmpeg_1_1ADPCMDecoder.html#ad32719d18c2b439edf6370b0bbeb0a13',1,'adpcm_ffmpeg::ADPCMDecoder']]],
+  ['adpcm_5fflush_4',['adpcm_flush',['../classadpcm__ffmpeg_1_1ADPCMDecoder.html#aeb4de679e270ce453d7bb86ad44cca77',1,'adpcm_ffmpeg::ADPCMDecoder']]],
+  ['adpcm_5fima_5fquantize_5',['adpcm_ima_quantize',['../classadpcm__ffmpeg_1_1ADPCMEncoder.html#a7426467d91504c910fcf72bbd65204bf',1,'adpcm_ffmpeg::ADPCMEncoder']]],
+  ['adpcmchannelstatus_6',['ADPCMChannelStatus',['../structadpcm__ffmpeg_1_1ADPCMChannelStatus.html',1,'adpcm_ffmpeg']]],
+  ['adpcmcodec_7',['ADPCMCodec',['../classadpcm__ffmpeg_1_1ADPCMCodec.html',1,'adpcm_ffmpeg']]],
+  ['adpcmdecodecontext_8',['ADPCMDecodeContext',['../structadpcm__ffmpeg_1_1ADPCMDecodeContext.html',1,'adpcm_ffmpeg']]],
+  ['adpcmdecoder_9',['ADPCMDecoder',['../classadpcm__ffmpeg_1_1ADPCMDecoder.html',1,'adpcm_ffmpeg']]],
+  ['adpcmdecoderfactory_10',['ADPCMDecoderFactory',['../classadpcm__ffmpeg_1_1ADPCMDecoderFactory.html',1,'adpcm_ffmpeg']]],
+  ['adpcmencodecontext_11',['ADPCMEncodeContext',['../structadpcm__ffmpeg_1_1ADPCMEncodeContext.html',1,'adpcm_ffmpeg']]],
+  ['adpcmencoder_12',['ADPCMEncoder',['../classadpcm__ffmpeg_1_1ADPCMEncoder.html',1,'adpcm_ffmpeg']]],
+  ['adpcmencoderfactory_13',['ADPCMEncoderFactory',['../classadpcm__ffmpeg_1_1ADPCMEncoderFactory.html',1,'adpcm_ffmpeg']]],
+  ['adpcmencodertrellis_14',['ADPCMEncoderTrellis',['../classadpcm__ffmpeg_1_1ADPCMEncoderTrellis.html',1,'adpcm_ffmpeg']]],
+  ['adpcmvector_15',['adpcmvector',['../classadpcm__ffmpeg_1_1ADPCMVector.html#a6494d72fc2294c1b7994f001ec9237bf',1,'adpcm_ffmpeg::ADPCMVector::ADPCMVector(const ADPCMVector&lt; T &gt; &amp;copyFrom)'],['../classadpcm__ffmpeg_1_1ADPCMVector.html#aa791343de87d7d82a06a878ad63399d8',1,'adpcm_ffmpeg::ADPCMVector::ADPCMVector(ADPCMVector&lt; T &gt; &amp;&amp;moveFrom)'],['../classadpcm__ffmpeg_1_1ADPCMVector.html#acc74745c7dcc7db840c254f39889fe8c',1,'adpcm_ffmpeg::ADPCMVector::ADPCMVector(int size, T value)'],['../classadpcm__ffmpeg_1_1ADPCMVector.html#ae97c73e45866910ccf749c37e0738b81',1,'adpcm_ffmpeg::ADPCMVector::ADPCMVector(size_t len=0)'],['../classadpcm__ffmpeg_1_1ADPCMVector.html#a6cccfc2ad2138cf6d9941fa076bdfaf5',1,'adpcm_ffmpeg::ADPCMVector::ADPCMVector(TT(&amp;a)[N])'],['../classadpcm__ffmpeg_1_1ADPCMVector.html#abd1ce6e2352f8ead71039a6da5637bab',1,'adpcm_ffmpeg::ADPCMVector::ADPCMVector(T *from, T *to)'],['../classadpcm__ffmpeg_1_1ADPCMVector.html',1,'adpcm_ffmpeg::ADPCMVector&lt; T &gt;']]],
+  ['adpcmvector_3c_20adpcm_5fffmpeg_3a_3aadpcmvector_3c_20int16_5ft_20_3e_20_3e_16',['ADPCMVector&lt; adpcm_ffmpeg::ADPCMVector&lt; int16_t &gt; &gt;',['../classadpcm__ffmpeg_1_1ADPCMVector.html',1,'adpcm_ffmpeg']]],
+  ['adpcmvector_3c_20avsampleformat_20_3e_17',['ADPCMVector&lt; AVSampleFormat &gt;',['../classadpcm__ffmpeg_1_1ADPCMVector.html',1,'adpcm_ffmpeg']]],
+  ['adpcmvector_3c_20int16_5ft_20_3e_18',['ADPCMVector&lt; int16_t &gt;',['../classadpcm__ffmpeg_1_1ADPCMVector.html',1,'adpcm_ffmpeg']]],
+  ['adpcmvector_3c_20uint8_5ft_20_3e_19',['ADPCMVector&lt; uint8_t &gt;',['../classadpcm__ffmpeg_1_1ADPCMVector.html',1,'adpcm_ffmpeg']]],
+  ['arduino_20',['Arduino',['../index.html#autotoc_md6',1,'']]],
+  ['audio_20codec_20library_21',['ADPCM Audio Codec Library',['../index.html',1,'']]],
+  ['avcodeccontext_22',['AVCodecContext',['../structadpcm__ffmpeg_1_1AVCodecContext.html',1,'adpcm_ffmpeg']]],
+  ['avframe_23',['AVFrame',['../structadpcm__ffmpeg_1_1AVFrame.html',1,'adpcm_ffmpeg']]],
+  ['avpacket_24',['AVPacket',['../structadpcm__ffmpeg_1_1AVPacket.html',1,'adpcm_ffmpeg']]]
+];
