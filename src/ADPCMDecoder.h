@@ -24,6 +24,19 @@ class ADPCMDecoder : public ADPCMCodec {
     avctx.priv_data = (uint8_t *)&dec_ctx;
   }
 
+  /**
+   * @brief Starts the decoder with an explicit frame size (max samples per
+   * channel in one packet). Needed for decode-only codecs, which have no
+   * encoder to derive the frame size from. blockAlign is optional and only
+   * used by codecs that read avctx.block_align (0 = keep the current value).
+   */
+  bool begin(int sampleRate, int channels, int frameSize, int blockAlign = 0) {
+    if (frameSize <= 0) return false;
+    setFrameSize(frameSize);
+    if (blockAlign > 0) avctx.block_align = blockAlign;
+    return begin(sampleRate, channels);
+  }
+
   bool begin(int sampleRate, int channels) {
     avctx.sample_rate = sampleRate;
     avctx.nb_channels = channels;
@@ -97,7 +110,15 @@ class ADPCMDecoder : public ADPCMCodec {
       frame_extended_data_vectors[ch].clearContent();
     }
 
-    int rc = adpcm_decode_frame(&frame, &got_packet_ptr, &packet);
+    // the bit readers fetch whole words, so decode from a copy of the packet
+    // that is followed by AV_INPUT_BUFFER_PADDING_SIZE zero bytes
+    const int size = packet.size;
+    packet_buffer.resize(size + AV_INPUT_BUFFER_PADDING_SIZE);
+    if (size > 0) memcpy(packet_buffer.data(), packet.data, size);
+    memset(packet_buffer.data() + size, 0, AV_INPUT_BUFFER_PADDING_SIZE);
+    AVPacket padded = packet;
+    padded.data = packet_buffer.data();
+    int rc = adpcm_decode_frame(&frame, &got_packet_ptr, &padded);
     if (rc == 0 || !got_packet_ptr) {
       frame.nb_samples = 0;
     }
@@ -137,6 +158,7 @@ class ADPCMDecoder : public ADPCMCodec {
   AVFrame frame;
   DataSource data_source = Undefined;
   bool is_frame_data = true;
+  ADPCMVector<uint8_t> packet_buffer;  // padded copy of the input packet
   ADPCMVector<int16_t> frame_data_vector;
   ADPCMVector<ADPCMVector<int16_t>> frame_extended_data_vectors;
   int16_t *extended_data[ADPCM_MAX_CHANNELS]{};
@@ -711,8 +733,14 @@ class ADPCMDecoder : public ADPCMCodec {
     samples_p = (int16_t **)frame->extended_data;
 
     /* use coded_samples when applicable */
-    /* it is always <= nb_samples, so the output buffer will be large enough */
+    /* it must not exceed what the packet can hold: the sample loops read
+       nb_samples worth of data and would run past the end of the packet */
     if (coded_samples) {
+      if (coded_samples > nb_samples) {
+        av_log(avctx, AV_LOG_ERROR, "coded sample count %d exceeds packet\n",
+               coded_samples);
+        return AVERROR_INVALIDDATA;
+      }
       if (!approx_nb_samples && coded_samples != nb_samples)
         av_log(avctx, AV_LOG_WARNING, "mismatch in coded sample count\n");
       frame->nb_samples = nb_samples = coded_samples;
@@ -765,7 +793,7 @@ class DecoderADPCM_IMA_QT : public ADPCMDecoder {
       if (cs->step_index > 88u) {
         av_log(avctx, AV_LOG_ERROR, "ERROR: step_index[%d] = %i\n", channel,
                cs->step_index);
-        // return AVERROR_INVALIDDATA;
+        return AVERROR_INVALIDDATA;
       }
 
       samples = samples_p[channel];
@@ -887,7 +915,7 @@ class DecoderADPCM_4XM : public ADPCMDecoder {
 
     for (int i = 0; i < channels(); i++) {
       ADPCMChannelStatus *cs = &c->status[i];
-      samples = (int16_t *)frame->data[i];
+      samples = samples_p[i];
       for (int n = nb_samples >> 1; n > 0; n--) {
         int v = bytestream2_get_byteu(&gb);
         *samples++ = adpcm_ima_expand_nibble(cs, v & 0x0F, 4);
@@ -1273,7 +1301,7 @@ class DecoderADPCM_IMA_DAT4 : public ADPCMDecoder {
  public:
   DecoderADPCM_IMA_DAT4() {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_DAT4);
-    sample_formats.push_back(AV_SAMPLE_FMT_S16);
+    sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel++) {
@@ -2451,32 +2479,33 @@ class DecoderADPCM_SBPRO_X : public ADPCMDecoder {
       c->status[0].step_index = 1;
       nb_samples--;
     }
-    if (avctx.codec_id == AV_CODEC_ID_ADPCM_SBPRO_4) {
-      for (int n = nb_samples >> (1 - st); n > 0; n--) {
-        int byte = bytestream2_get_byteu(&gb);
-        *samples++ = adpcm_sbpro_expand_nibble(&c->status[0], byte >> 4, 4, 0);
-        *samples++ =
-            adpcm_sbpro_expand_nibble(&c->status[st], byte & 0x0F, 4, 0);
+    /* every packet byte is unpacked into samples_per_byte values; the last
+       byte may only be partly used when the sample count is not a multiple of
+       the packing, so output stops at exactly nb_samples per channel */
+    const int need = nb_samples * channels();
+    int produced = 0;
+    while (produced < need && bytestream2_get_bytes_left(&gb) > 0) {
+      int byte = bytestream2_get_byteu(&gb);
+      int idx[4], nib[4], size[4], shift[4], count;
+      if (avctx.codec_id == AV_CODEC_ID_ADPCM_SBPRO_4) {
+        count = 2;
+        idx[0] = 0;    nib[0] = byte >> 4;   size[0] = 4; shift[0] = 0;
+        idx[1] = st;   nib[1] = byte & 0x0F; size[1] = 4; shift[1] = 0;
+      } else if (avctx.codec_id == AV_CODEC_ID_ADPCM_SBPRO_3) {
+        count = 3;
+        idx[0] = 0; nib[0] = byte >> 5;        size[0] = 3; shift[0] = 0;
+        idx[1] = 0; nib[1] = (byte >> 2) & 7;  size[1] = 3; shift[1] = 0;
+        idx[2] = 0; nib[2] = byte & 3;         size[2] = 2; shift[2] = 0;
+      } else {
+        count = 4;
+        idx[0] = 0;  nib[0] = byte >> 6;        size[0] = 2; shift[0] = 2;
+        idx[1] = st; nib[1] = (byte >> 4) & 3;  size[1] = 2; shift[1] = 2;
+        idx[2] = 0;  nib[2] = (byte >> 2) & 3;  size[2] = 2; shift[2] = 2;
+        idx[3] = st; nib[3] = byte & 3;         size[3] = 2; shift[3] = 2;
       }
-    } else if (avctx.codec_id == AV_CODEC_ID_ADPCM_SBPRO_3) {
-      for (int n = (nb_samples << st) / 3; n > 0; n--) {
-        int byte = bytestream2_get_byteu(&gb);
-        *samples++ = adpcm_sbpro_expand_nibble(&c->status[0], byte >> 5, 3, 0);
-        *samples++ =
-            adpcm_sbpro_expand_nibble(&c->status[0], (byte >> 2) & 0x07, 3, 0);
-        *samples++ =
-            adpcm_sbpro_expand_nibble(&c->status[0], byte & 0x03, 2, 0);
-      }
-    } else {
-      for (int n = nb_samples >> (2 - st); n > 0; n--) {
-        int byte = bytestream2_get_byteu(&gb);
-        *samples++ = adpcm_sbpro_expand_nibble(&c->status[0], byte >> 6, 2, 2);
-        *samples++ =
-            adpcm_sbpro_expand_nibble(&c->status[st], (byte >> 4) & 0x03, 2, 2);
-        *samples++ =
-            adpcm_sbpro_expand_nibble(&c->status[0], (byte >> 2) & 0x03, 2, 2);
-        *samples++ =
-            adpcm_sbpro_expand_nibble(&c->status[st], byte & 0x03, 2, 2);
+      for (int k = 0; k < count && produced < need; k++, produced++) {
+        *samples++ = adpcm_sbpro_expand_nibble(&c->status[idx[k]], nib[k],
+                                               size[k], shift[k]);
       }
     }
     return AV_OK;
@@ -2526,6 +2555,11 @@ class DecoderADPCM_THP : public ADPCMDecoder {
       for (int i = 0; i < channels(); i++)
         for (int n = 0; n < 16; n++) table[i][n] = THP_GET16(tb);
     } else {
+      // table (32 bytes/ch) + initial state (4 bytes/ch) must be present
+      if (bytestream2_get_bytes_left(&gb) < 36 * channels()) {
+        av_log(avctx, AV_LOG_ERROR, "THP packet too short for header\n");
+        return AVERROR_INVALIDDATA;
+      }
       for (int i = 0; i < channels(); i++)
         for (int n = 0; n < 16; n++) table[i][n] = THP_GET16(gb);
 
@@ -2692,10 +2726,8 @@ class ADPCMDecoderFactory {
  public:
   static ADPCMDecoder *create(AVCodecID id) {
     switch (id) {
-#if ENABLE_BROKEN_CODECS
       case AV_CODEC_ID_ADPCM_IMA_QT:
         return new DecoderADPCM_IMA_QT();
-#endif
       case AV_CODEC_ID_ADPCM_IMA_WAV:
         return new DecoderADPCM_IMA_WAV();
       case AV_CODEC_ID_ADPCM_IMA_DK3:

@@ -117,7 +117,7 @@ int main() {
   test(AV_CODEC_ID_ADPCM_IMA_WS,"IMA_WS");
   test(AV_CODEC_ID_ADPCM_SWF,"SWF");
   // test(AV_CODEC_ID_ADPCM_IMA_AMV,"IMA_AMV"); // only mono at 22050!
-  // test(AV_CODEC_ID_ADPCM_IMA_QT,"IMA_QT"); // broken !
+  test(AV_CODEC_ID_ADPCM_IMA_QT,"IMA_QT");
 
   std::cout << "*** END ***" << "\n";
 
