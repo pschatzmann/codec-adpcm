@@ -80,7 +80,7 @@ $(function() {
 </div><!--header-->
 <div class="contents">
 
-<p>Reads bits from a buffer. Bits are taken from the least significant bit of each byte first, the first bit read is the lowest bit of the value. Bits past the end of the buffer read as zero.  
+<p>Reads bits from a buffer. By default bits are taken from the least significant bit of each byte first, and the first bit read is the lowest bit of the value. With setMsbFirst(true) bits are taken from the most significant bit of each byte first, and the first bit read is the highest bit of the value. Bits past the end of the buffer read as zero.  
  <a href="classadpcm__ffmpeg_1_1BitReader.html#details">More...</a></p>
 
 <p><code>#include &lt;<a class="el" href="BitReader_8h_source.html">BitReader.h</a>&gt;</code></p>
@@ -90,6 +90,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a39b71934dba43e8a489ca70612e911ed" id="r_a39b71934dba43e8a489ca70612e911ed"><td class="memItemLeft" align="right" valign="top"><a id="a39b71934dba43e8a489ca70612e911ed" name="a39b71934dba43e8a489ca70612e911ed"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>BitReader</b> (<a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">const</a> <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint8_t</a> *<a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">buffer</a>, <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a> <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">bit_size</a>)</td></tr>
 <tr class="separator:a39b71934dba43e8a489ca70612e911ed"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af7477e3d501458107c7c16c938919c28" id="r_af7477e3d501458107c7c16c938919c28"><td class="memItemLeft" align="right" valign="top"><a id="af7477e3d501458107c7c16c938919c28" name="af7477e3d501458107c7c16c938919c28"></a>
+<a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">void</a>&#160;</td><td class="memItemRight" valign="bottom"><b>setMsbFirst</b> (<a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">bool</a> <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">msb</a>)</td></tr>
+<tr class="memdesc:af7477e3d501458107c7c16c938919c28"><td class="mdescLeft">&#160;</td><td class="mdescRight">Selects the bit order used by <a class="el" href="classadpcm__ffmpeg_1_1BitReader.html#a9897a20ab6f4d92e6f8857987f9f0826" title="Reads n bits (0 to 32)">read()</a> and <a class="el" href="classadpcm__ffmpeg_1_1BitReader.html#ad791fd167c0921d945f16870d8c0eceb" title="Reads n bits and sign extends them (0 to 31)">readSigned()</a> <br /></td></tr>
+<tr class="separator:af7477e3d501458107c7c16c938919c28"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a14370b492626882055d6f3b6af906e5a" id="r_a14370b492626882055d6f3b6af906e5a"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classadpcm__ffmpeg_1_1BitReader.html#a14370b492626882055d6f3b6af906e5a">init</a> (<a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">const</a> <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint8_t</a> *<a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">buffer</a>, <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a> <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">bit_size</a>)</td></tr>
 <tr class="separator:a14370b492626882055d6f3b6af906e5a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a772c933d882fdf9c8cba62dce0e01204" id="r_a772c933d882fdf9c8cba62dce0e01204"><td class="memItemLeft" align="right" valign="top"><a id="a772c933d882fdf9c8cba62dce0e01204" name="a772c933d882fdf9c8cba62dce0e01204"></a>
@@ -118,7 +122,7 @@ Public Member Functions</h2></td></tr>
 <tr class="separator:a90d8f32a283c632f822c8dcb9e7ef13c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Reads bits from a buffer. Bits are taken from the least significant bit of each byte first, the first bit read is the lowest bit of the value. Bits past the end of the buffer read as zero. </p>
+<div class="textblock"><p>Reads bits from a buffer. By default bits are taken from the least significant bit of each byte first, and the first bit read is the lowest bit of the value. With setMsbFirst(true) bits are taken from the most significant bit of each byte first, and the first bit read is the highest bit of the value. Bits past the end of the buffer read as zero. </p>
 </div><h2 class="groupheader">Member Function Documentation</h2>
 <a id="a14370b492626882055d6f3b6af906e5a" name="a14370b492626882055d6f3b6af906e5a"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a14370b492626882055d6f3b6af906e5a">&#9670;&#160;</a></span>init()</h2>

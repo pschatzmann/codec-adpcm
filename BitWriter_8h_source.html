@@ -82,80 +82,97 @@ $(document).ready(function() { init_codefold(0); });
 </div><!--header-->
 <div class="contents">
 <div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/*</span></div>
-<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment"> * Bit writer (little endian bit order)</span></div>
-<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> * Adapted from the FFmpeg put_bits functions:</span></div>
-<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="comment"> * Copyright (c) 2000, 2001 Fabrice Bellard</span></div>
-<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="comment"> *</span></div>
-<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="comment"> * FFmpeg is free software; you can redistribute it and/or</span></div>
-<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="comment"> * modify it under the terms of the GNU Lesser General Public</span></div>
-<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="comment"> * License as published by the Free Software Foundation; either</span></div>
-<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="comment"> * version 2.1 of the License, or (at your option) any later version.</span></div>
-<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="comment"> */</span></div>
-<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span> </div>
-<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="preprocessor">#pragma once</span></div>
-<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span> </div>
-<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="preprocessor">#include &lt;stdint.h&gt;</span></div>
-<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span> </div>
-<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="preprocessor">#include &quot;config-adpcm.h&quot;</span></div>
-<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span> </div>
-<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="keyword">namespace </span>adpcm_ffmpeg {</div>
-<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span> </div>
-<div class="foldopen" id="foldopen00025" data-start="{" data-end="};">
-<div class="line"><a id="l00025" name="l00025"></a><span class="lineno"><a class="line" href="classadpcm__ffmpeg_1_1BitWriter.html">   25</a></span><span class="keyword">class </span><a class="code hl_class" href="classadpcm__ffmpeg_1_1BitWriter.html">BitWriter</a> {</div>
-<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span> <span class="keyword">public</span>:</div>
-<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span>  <a class="code hl_class" href="classadpcm__ffmpeg_1_1BitWriter.html">BitWriter</a>(<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint8_t</a> *<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">buffer</a>, <span class="keywordtype">int</span> <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">buffer_size</a>)</div>
-<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>      : buffer_(<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">buffer</a>), buffer_size_(<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">buffer_size</a> &lt; 0 ? 0 : <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">buffer_size</a>) {}</div>
-<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span> </div>
-<div class="foldopen" id="foldopen00031" data-start="{" data-end="}">
-<div class="line"><a id="l00031" name="l00031"></a><span class="lineno"><a class="line" href="classadpcm__ffmpeg_1_1BitWriter.html#a12f7bc04085aeb056b4991e36cfcf11c">   31</a></span>  <span class="keywordtype">void</span> <a class="code hl_function" href="classadpcm__ffmpeg_1_1BitWriter.html#a12f7bc04085aeb056b4991e36cfcf11c">put</a>(<span class="keywordtype">int</span> <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">n</a>, <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint32_t</a> <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">value</a>) {</div>
-<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>    <span class="keyword">const</span> <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint64_t</a> <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">mask</a> = <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">n</a> &gt;= 32 ? 0xFFFFFFFFull : ((1ull &lt;&lt; <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">n</a>) - 1);</div>
-<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    acc_ |= ((<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint64_t</a>)<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">value</a> &amp; <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">mask</a>) &lt;&lt; bits_;</div>
-<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>    bits_ += <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">n</a>;</div>
-<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>    <span class="keywordflow">while</span> (bits_ &gt;= 8) {</div>
-<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>      storeByte((<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint8_t</a>)acc_);</div>
-<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>      acc_ &gt;&gt;= 8;</div>
-<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>      bits_ -= 8;</div>
-<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>    }</div>
-<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>  }</div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment"> * Bit writer (little endian bit order by default, or most significant bit</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> * first with setMsbFirst)</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="comment"> * Adapted from the FFmpeg put_bits functions:</span></div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="comment"> * Copyright (c) 2000, 2001 Fabrice Bellard</span></div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="comment"> *</span></div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="comment"> * FFmpeg is free software; you can redistribute it and/or</span></div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="comment"> * modify it under the terms of the GNU Lesser General Public</span></div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="comment"> * License as published by the Free Software Foundation; either</span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="comment"> * version 2.1 of the License, or (at your option) any later version.</span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span> </div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="preprocessor">#pragma once</span></div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span> </div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="preprocessor">#include &lt;stdint.h&gt;</span></div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span> </div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="preprocessor">#include &quot;config-adpcm.h&quot;</span></div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span> </div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="keyword">namespace </span>adpcm_ffmpeg {</div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span> </div>
+<div class="foldopen" id="foldopen00027" data-start="{" data-end="};">
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno"><a class="line" href="classadpcm__ffmpeg_1_1BitWriter.html">   27</a></span><span class="keyword">class </span><a class="code hl_class" href="classadpcm__ffmpeg_1_1BitWriter.html">BitWriter</a> {</div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span> <span class="keyword">public</span>:</div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>  <a class="code hl_class" href="classadpcm__ffmpeg_1_1BitWriter.html">BitWriter</a>(<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint8_t</a> *<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">buffer</a>, <span class="keywordtype">int</span> <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">buffer_size</a>)</div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>      : buffer_(<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">buffer</a>), buffer_size_(<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">buffer_size</a> &lt; 0 ? 0 : <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">buffer_size</a>) {}</div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span> </div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno"><a class="line" href="classadpcm__ffmpeg_1_1BitWriter.html#a5ade6eb4e481576914818f0824476895">   33</a></span>  <span class="keywordtype">void</span> <a class="code hl_function" href="classadpcm__ffmpeg_1_1BitWriter.html#a5ade6eb4e481576914818f0824476895">setMsbFirst</a>(<span class="keywordtype">bool</span> <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">msb</a>) { msb_ = <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">msb</a>; }</div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span> </div>
+<div class="foldopen" id="foldopen00036" data-start="{" data-end="}">
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno"><a class="line" href="classadpcm__ffmpeg_1_1BitWriter.html#a12f7bc04085aeb056b4991e36cfcf11c">   36</a></span>  <span class="keywordtype">void</span> <a class="code hl_function" href="classadpcm__ffmpeg_1_1BitWriter.html#a12f7bc04085aeb056b4991e36cfcf11c">put</a>(<span class="keywordtype">int</span> <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">n</a>, <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint32_t</a> <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">value</a>) {</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>    <span class="keywordflow">if</span> (msb_) {</div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>      <span class="keywordflow">for</span> (<span class="keywordtype">int</span> k = <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">n</a> - 1; k &gt;= 0; k--) {</div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>        acc_ = (acc_ &lt;&lt; 1) | ((<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">value</a> &gt;&gt; k) &amp; 1);</div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>        <span class="keywordflow">if</span> (++bits_ == 8) {</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>          storeByte((<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint8_t</a>)acc_);</div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>          acc_ = 0;</div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>          bits_ = 0;</div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>        }</div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>      }</div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>      <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>    }</div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>    <span class="keyword">const</span> <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint64_t</a> <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">mask</a> = <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">n</a> &gt;= 32 ? 0xFFFFFFFFull : ((1ull &lt;&lt; <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">n</a>) - 1);</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>    acc_ |= ((<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint64_t</a>)<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">value</a> &amp; <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">mask</a>) &lt;&lt; bits_;</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>    bits_ += <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">n</a>;</div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    <span class="keywordflow">while</span> (bits_ &gt;= 8) {</div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>      storeByte((<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint8_t</a>)acc_);</div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>      acc_ &gt;&gt;= 8;</div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>      bits_ -= 8;</div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>    }</div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>  }</div>
 </div>
-<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span> </div>
-<div class="foldopen" id="foldopen00043" data-start="{" data-end="}">
-<div class="line"><a id="l00043" name="l00043"></a><span class="lineno"><a class="line" href="classadpcm__ffmpeg_1_1BitWriter.html#abb3cf5abaf667bbe559f5da927c7dda6">   43</a></span>  <span class="keywordtype">void</span> <a class="code hl_function" href="classadpcm__ffmpeg_1_1BitWriter.html#abb3cf5abaf667bbe559f5da927c7dda6">putSigned</a>(<span class="keywordtype">int</span> <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">n</a>, <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int32_t</a> <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">value</a>) {</div>
-<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>    <a class="code hl_function" href="classadpcm__ffmpeg_1_1BitWriter.html#a12f7bc04085aeb056b4991e36cfcf11c">put</a>(<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">n</a>, (<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint32_t</a>)<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">value</a>);</div>
-<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>  }</div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span> </div>
+<div class="foldopen" id="foldopen00059" data-start="{" data-end="}">
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno"><a class="line" href="classadpcm__ffmpeg_1_1BitWriter.html#abb3cf5abaf667bbe559f5da927c7dda6">   59</a></span>  <span class="keywordtype">void</span> <a class="code hl_function" href="classadpcm__ffmpeg_1_1BitWriter.html#abb3cf5abaf667bbe559f5da927c7dda6">putSigned</a>(<span class="keywordtype">int</span> <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">n</a>, <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int32_t</a> <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">value</a>) {</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <a class="code hl_function" href="classadpcm__ffmpeg_1_1BitWriter.html#a12f7bc04085aeb056b4991e36cfcf11c">put</a>(<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">n</a>, (<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint32_t</a>)<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">value</a>);</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>  }</div>
 </div>
-<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span> </div>
-<div class="foldopen" id="foldopen00048" data-start="{" data-end="}">
-<div class="line"><a id="l00048" name="l00048"></a><span class="lineno"><a class="line" href="classadpcm__ffmpeg_1_1BitWriter.html#a75b9c6cf763504032f6a383605a33bb2">   48</a></span>  <span class="keywordtype">void</span> <a class="code hl_function" href="classadpcm__ffmpeg_1_1BitWriter.html#a75b9c6cf763504032f6a383605a33bb2">flush</a>() {</div>
-<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>    <span class="keywordflow">if</span> (bits_ &gt; 0) storeByte((<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint8_t</a>)acc_);</div>
-<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>    acc_ = 0;</div>
-<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    bits_ = 0;</div>
-<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>  }</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span> </div>
+<div class="foldopen" id="foldopen00064" data-start="{" data-end="}">
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno"><a class="line" href="classadpcm__ffmpeg_1_1BitWriter.html#a75b9c6cf763504032f6a383605a33bb2">   64</a></span>  <span class="keywordtype">void</span> <a class="code hl_function" href="classadpcm__ffmpeg_1_1BitWriter.html#a75b9c6cf763504032f6a383605a33bb2">flush</a>() {</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>    <span class="keywordflow">if</span> (bits_ &gt; 0)</div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>      storeByte(msb_ ? (<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint8_t</a>)(acc_ &lt;&lt; (8 - bits_)) : (<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint8_t</a>)acc_);</div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>    acc_ = 0;</div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    bits_ = 0;</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>  }</div>
 </div>
-<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span> </div>
-<div class="line"><a id="l00055" name="l00055"></a><span class="lineno"><a class="line" href="classadpcm__ffmpeg_1_1BitWriter.html#aa7c07e6f63611fbe20f6f259fb26b534">   55</a></span>  <span class="keywordtype">int</span> <a class="code hl_function" href="classadpcm__ffmpeg_1_1BitWriter.html#aa7c07e6f63611fbe20f6f259fb26b534">bytesWritten</a>()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> pos_; }</div>
-<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span> </div>
-<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span> <span class="keyword">private</span>:</div>
-<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>  <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint8_t</a> *buffer_;</div>
-<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>  <span class="keywordtype">int</span> buffer_size_;</div>
-<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>  <span class="keywordtype">int</span> pos_ = 0;</div>
-<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>  <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint64_t</a> acc_ = 0;</div>
-<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>  <span class="keywordtype">int</span> bits_ = 0;</div>
-<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span> </div>
-<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>  <span class="keywordtype">void</span> storeByte(<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint8_t</a> <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">v</a>) {</div>
-<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>    <span class="keywordflow">if</span> (pos_ &lt; buffer_size_) buffer_[pos_] = <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">v</a>;</div>
-<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>    pos_++;</div>
-<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>  }</div>
-<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>};</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span> </div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno"><a class="line" href="classadpcm__ffmpeg_1_1BitWriter.html#aa7c07e6f63611fbe20f6f259fb26b534">   72</a></span>  <span class="keywordtype">int</span> <a class="code hl_function" href="classadpcm__ffmpeg_1_1BitWriter.html#aa7c07e6f63611fbe20f6f259fb26b534">bytesWritten</a>()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> pos_; }</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span> </div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span> <span class="keyword">private</span>:</div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>  <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint8_t</a> *buffer_;</div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>  <span class="keywordtype">int</span> buffer_size_;</div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>  <span class="keywordtype">int</span> pos_ = 0;</div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>  <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint64_t</a> acc_ = 0;</div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>  <span class="keywordtype">int</span> bits_ = 0;</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>  <span class="keywordtype">bool</span> msb_ = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span> </div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>  <span class="keywordtype">void</span> storeByte(<a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">uint8_t</a> <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">v</a>) {</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>    <span class="keywordflow">if</span> (pos_ &lt; buffer_size_) buffer_[pos_] = <a class="code hl_class" href="classadpcm__ffmpeg_1_1ADPCMVector.html">v</a>;</div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>    pos_++;</div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>  }</div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>};</div>
 </div>
-<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span> </div>
-<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>}  <span class="comment">// namespace adpcm_ffmpeg</span></div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span> </div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>}  <span class="comment">// namespace adpcm_ffmpeg</span></div>
 <div class="ttc" id="aclassadpcm__ffmpeg_1_1ADPCMVector_html"><div class="ttname"><a href="classadpcm__ffmpeg_1_1ADPCMVector.html">adpcm_ffmpeg::ADPCMVector</a></div><div class="ttdoc">Vector implementation which provides the most important methods as defined by std::vector....</div><div class="ttdef"><b>Definition</b> ADPCMVector.h:16</div></div>
-<div class="ttc" id="aclassadpcm__ffmpeg_1_1BitWriter_html"><div class="ttname"><a href="classadpcm__ffmpeg_1_1BitWriter.html">adpcm_ffmpeg::BitWriter</a></div><div class="ttdoc">Writes bits into a buffer. The first bit written is the least significant bit of the first byte....</div><div class="ttdef"><b>Definition</b> BitWriter.h:25</div></div>
-<div class="ttc" id="aclassadpcm__ffmpeg_1_1BitWriter_html_a12f7bc04085aeb056b4991e36cfcf11c"><div class="ttname"><a href="classadpcm__ffmpeg_1_1BitWriter.html#a12f7bc04085aeb056b4991e36cfcf11c">adpcm_ffmpeg::BitWriter::put</a></div><div class="ttdeci">void put(int n, uint32_t value)</div><div class="ttdoc">writes the low n bits of value (0 to 32)</div><div class="ttdef"><b>Definition</b> BitWriter.h:31</div></div>
-<div class="ttc" id="aclassadpcm__ffmpeg_1_1BitWriter_html_a75b9c6cf763504032f6a383605a33bb2"><div class="ttname"><a href="classadpcm__ffmpeg_1_1BitWriter.html#a75b9c6cf763504032f6a383605a33bb2">adpcm_ffmpeg::BitWriter::flush</a></div><div class="ttdeci">void flush()</div><div class="ttdoc">stores the pending bits as a final, zero padded byte</div><div class="ttdef"><b>Definition</b> BitWriter.h:48</div></div>
-<div class="ttc" id="aclassadpcm__ffmpeg_1_1BitWriter_html_aa7c07e6f63611fbe20f6f259fb26b534"><div class="ttname"><a href="classadpcm__ffmpeg_1_1BitWriter.html#aa7c07e6f63611fbe20f6f259fb26b534">adpcm_ffmpeg::BitWriter::bytesWritten</a></div><div class="ttdeci">int bytesWritten() const</div><div class="ttdoc">number of bytes stored so far</div><div class="ttdef"><b>Definition</b> BitWriter.h:55</div></div>
-<div class="ttc" id="aclassadpcm__ffmpeg_1_1BitWriter_html_abb3cf5abaf667bbe559f5da927c7dda6"><div class="ttname"><a href="classadpcm__ffmpeg_1_1BitWriter.html#abb3cf5abaf667bbe559f5da927c7dda6">adpcm_ffmpeg::BitWriter::putSigned</a></div><div class="ttdeci">void putSigned(int n, int32_t value)</div><div class="ttdoc">writes the low n bits of a signed value (two's complement, 0 to 31)</div><div class="ttdef"><b>Definition</b> BitWriter.h:43</div></div>
+<div class="ttc" id="aclassadpcm__ffmpeg_1_1BitWriter_html"><div class="ttname"><a href="classadpcm__ffmpeg_1_1BitWriter.html">adpcm_ffmpeg::BitWriter</a></div><div class="ttdoc">Writes bits into a buffer. By default the first bit written is the least significant bit of the first...</div><div class="ttdef"><b>Definition</b> BitWriter.h:27</div></div>
+<div class="ttc" id="aclassadpcm__ffmpeg_1_1BitWriter_html_a12f7bc04085aeb056b4991e36cfcf11c"><div class="ttname"><a href="classadpcm__ffmpeg_1_1BitWriter.html#a12f7bc04085aeb056b4991e36cfcf11c">adpcm_ffmpeg::BitWriter::put</a></div><div class="ttdeci">void put(int n, uint32_t value)</div><div class="ttdoc">writes the low n bits of value (0 to 32)</div><div class="ttdef"><b>Definition</b> BitWriter.h:36</div></div>
+<div class="ttc" id="aclassadpcm__ffmpeg_1_1BitWriter_html_a5ade6eb4e481576914818f0824476895"><div class="ttname"><a href="classadpcm__ffmpeg_1_1BitWriter.html#a5ade6eb4e481576914818f0824476895">adpcm_ffmpeg::BitWriter::setMsbFirst</a></div><div class="ttdeci">void setMsbFirst(bool msb)</div><div class="ttdoc">Selects the bit order used by put(); call before writing.</div><div class="ttdef"><b>Definition</b> BitWriter.h:33</div></div>
+<div class="ttc" id="aclassadpcm__ffmpeg_1_1BitWriter_html_a75b9c6cf763504032f6a383605a33bb2"><div class="ttname"><a href="classadpcm__ffmpeg_1_1BitWriter.html#a75b9c6cf763504032f6a383605a33bb2">adpcm_ffmpeg::BitWriter::flush</a></div><div class="ttdeci">void flush()</div><div class="ttdoc">stores the pending bits as a final, zero padded byte</div><div class="ttdef"><b>Definition</b> BitWriter.h:64</div></div>
+<div class="ttc" id="aclassadpcm__ffmpeg_1_1BitWriter_html_aa7c07e6f63611fbe20f6f259fb26b534"><div class="ttname"><a href="classadpcm__ffmpeg_1_1BitWriter.html#aa7c07e6f63611fbe20f6f259fb26b534">adpcm_ffmpeg::BitWriter::bytesWritten</a></div><div class="ttdeci">int bytesWritten() const</div><div class="ttdoc">number of bytes stored so far</div><div class="ttdef"><b>Definition</b> BitWriter.h:72</div></div>
+<div class="ttc" id="aclassadpcm__ffmpeg_1_1BitWriter_html_abb3cf5abaf667bbe559f5da927c7dda6"><div class="ttname"><a href="classadpcm__ffmpeg_1_1BitWriter.html#abb3cf5abaf667bbe559f5da927c7dda6">adpcm_ffmpeg::BitWriter::putSigned</a></div><div class="ttdeci">void putSigned(int n, int32_t value)</div><div class="ttdoc">writes the low n bits of a signed value (two's complement, 0 to 31)</div><div class="ttdef"><b>Definition</b> BitWriter.h:59</div></div>
 </div><!-- fragment --></div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>
