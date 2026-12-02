@@ -137,8 +137,6 @@ Collaboration diagram for adpcm_ffmpeg::DecoderADPCM_EA_MAXIS_XA:</div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:a9f63cfdb62d4534f3b5052621f251eeb" id="r_a9f63cfdb62d4534f3b5052621f251eeb"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classadpcm__ffmpeg_1_1DecoderADPCM__EA__MAXIS__XA.html#a9f63cfdb62d4534f3b5052621f251eeb">decode_frame_impl</a> (<a class="el" href="structadpcm__ffmpeg_1_1AVFrame.html">AVFrame</a> *frame, <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a> *<a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">got_frame_ptr</a>, <a class="el" href="structadpcm__ffmpeg_1_1AVPacket.html">AVPacket</a> *<a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">avpkt</a>)</td></tr>
-<tr class="separator:a9f63cfdb62d4534f3b5052621f251eeb"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a4bd511b6f36786c191d2fdc4d146c912" id="r_a4bd511b6f36786c191d2fdc4d146c912"><td class="memItemLeft" align="right" valign="top"><a id="a4bd511b6f36786c191d2fdc4d146c912" name="a4bd511b6f36786c191d2fdc4d146c912"></a>
 <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">bool</a>&#160;</td><td class="memItemRight" valign="bottom"><b>begin</b> (<a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a> <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">sampleRate</a>, <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a> channels, <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a> frameSize, <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a> blockAlign=0)</td></tr>
 <tr class="memdesc:a4bd511b6f36786c191d2fdc4d146c912"><td class="mdescLeft">&#160;</td><td class="mdescRight">Starts the decoder with an explicit frame size (max samples per channel in one packet). Needed for decode-only codecs, which have no encoder to derive the frame size from. blockAlign is optional and only used by codecs that read avctx.block_align (0 = keep the current value). <br /></td></tr>
@@ -198,6 +196,8 @@ Protected Types</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pro-methods" name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
+<tr class="memitem:a9f63cfdb62d4534f3b5052621f251eeb" id="r_a9f63cfdb62d4534f3b5052621f251eeb"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classadpcm__ffmpeg_1_1DecoderADPCM__EA__MAXIS__XA.html#a9f63cfdb62d4534f3b5052621f251eeb">decode_frame_impl</a> (<a class="el" href="structadpcm__ffmpeg_1_1AVFrame.html">AVFrame</a> *frame, <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a> *<a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">got_frame_ptr</a>, <a class="el" href="structadpcm__ffmpeg_1_1AVPacket.html">AVPacket</a> *<a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">avpkt</a>)</td></tr>
+<tr class="separator:a9f63cfdb62d4534f3b5052621f251eeb"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae4dafde02b1ff0e5699759dbb476b90d" id="r_ae4dafde02b1ff0e5699759dbb476b90d"><td class="memItemLeft" align="right" valign="top">DataSource&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classadpcm__ffmpeg_1_1ADPCMDecoder.html#ae4dafde02b1ff0e5699759dbb476b90d">getDataSource</a> (<a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int16_t</a> *<a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">frame_data</a>, <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int16_t</a> *<a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">ext_data</a>, <a class="el" href="classadpcm__ffmpeg_1_1ADPCMVector.html">int</a> len)</td></tr>
 <tr class="separator:ae4dafde02b1ff0e5699759dbb476b90d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ad32719d18c2b439edf6370b0bbeb0a13" id="r_ad32719d18c2b439edf6370b0bbeb0a13"><td class="memItemLeft" align="right" valign="top"><a id="ad32719d18c2b439edf6370b0bbeb0a13" name="ad32719d18c2b439edf6370b0bbeb0a13"></a>
@@ -383,7 +383,7 @@ DataSource&#160;</td><td class="memItemRight" valign="bottom"><b>data_source</b>
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">virtual</span></span>  </td>
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">protected</span><span class="mlabel">virtual</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
