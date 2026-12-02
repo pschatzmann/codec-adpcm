@@ -278,11 +278,7 @@ class ADPCMVector {
               lenToEnd * sizeof(T));
 
       // make sure that we have a valid object at the end
-#if defined(NO_INPLACE_INIT_SUPPORT)
-      p_data[len - 1] = T();
-#else
-      new (&(p_data[len - 1])) T();
-#endif
+      p_data[len - 1] = T();  // valid object at the end, no <new> needed
       len--;
     }
   }

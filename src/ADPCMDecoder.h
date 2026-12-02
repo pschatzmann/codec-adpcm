@@ -2419,7 +2419,9 @@ class DecoderADPCM_SBPRO_X : public ADPCMDecoder {
   DecoderADPCM_SBPRO_X(AVCodecID id) {
     setCodecID(id);
     sample_formats.push_back(AV_SAMPLE_FMT_S16);
-    assert(id >= AV_CODEC_ID_ADPCM_SBPRO_2 && id <= AV_CODEC_ID_ADPCM_SBPRO_4);
+    // the enum orders these IDs as SBPRO_4, SBPRO_3, SBPRO_2, so test membership
+    assert(id == AV_CODEC_ID_ADPCM_SBPRO_2 || id == AV_CODEC_ID_ADPCM_SBPRO_3 ||
+           id == AV_CODEC_ID_ADPCM_SBPRO_4);
   }
   int16_t adpcm_sbpro_expand_nibble(ADPCMChannelStatus *c, int8_t nibble,
                                     int size, int shift) {

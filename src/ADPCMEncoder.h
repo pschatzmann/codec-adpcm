@@ -11,6 +11,24 @@ namespace adpcm_ffmpeg {
  * @author Phil Schatzmann
  * @copyright GPLv3
  */
+/**
+ * Writes 4 bit values most significant nibble first, which is the byte layout
+ * the decoders read. PutBitContext writes little-endian, so it cannot be used
+ * for these formats.
+ */
+struct NibbleWriter {
+  uint8_t *out;
+  int pos = 0;
+  void put(int nibble) {
+    if (pos & 1) {
+      out[pos >> 1] |= nibble & 0x0F;
+    } else {
+      out[pos >> 1] = (uint8_t)((nibble & 0x0F) << 4);
+    }
+    pos++;
+  }
+};
+
 class ADPCMEncoder : public ADPCMCodec {
  public:
   ADPCMEncoder() : ADPCMCodec() {
@@ -344,12 +362,14 @@ class ADPCMEncoderTrellis : public ADPCMEncoder {
     s = (ADPCMEncodeContext *)avctx.priv_data;
     frontier = 1 << avctx.trellis;
     version = avctx.codec_id;
-    paths = s->paths, *p;
+    paths = s->paths;
     node_buf = s->node_buf;
     nodep_buf = s->nodep_buf;
     nodes = nodep_buf;  // nodes[] is always sorted by .ssd
     nodes_next = nodep_buf + frontier;
-    pathn = 0, froze = -1, i, j, k, generation = 0;
+    pathn = 0;
+    froze = -1;
+    generation = 0;
     hash = s->trellis_hash;
     memset(hash, 0xff, 65536 * sizeof(*hash));
 
@@ -596,19 +616,17 @@ class EncoderADPCM_IMA_SSI : public ADPCMEncoder {
 
   int adpcm_encode_frame_impl(AVPacket *avpkt, const AVFrame *frame,
                               int *got_packet_ptr) {
-    PutBitContext pb;
-    init_put_bits(&pb, dst, pkt_size);
+    NibbleWriter pb{dst};
 
     av_assert(avctx.trellis == 0);
 
     for (int i = 0; i < frame->nb_samples; i++) {
       for (int ch = 0; ch < channels(); ch++) {
-        put_bits(&pb, 4,
+        pb.put(
                  adpcm_ima_qt_compress_sample(c->status + ch, *samples++));
       }
     }
 
-    flush_put_bits(&pb);
     return AV_OK;
   }
 };
@@ -646,22 +664,20 @@ class EncoderADPCM_IMA_ALP : public ADPCMEncoder {
 
   int adpcm_encode_frame_impl(AVPacket *avpkt, const AVFrame *frame,
                               int *got_packet_ptr) {
-    PutBitContext pb;
-    init_put_bits(&pb, dst, pkt_size);
+    NibbleWriter pb{dst};
 
     av_assert(avctx.trellis == 0);
 
     for (int n = frame->nb_samples / 2; n > 0; n--) {
       for (int ch = 0; ch < channels(); ch++) {
-        put_bits(&pb, 4,
+        pb.put(
                  adpcm_ima_alp_compress_sample(c->status + ch, *samples++));
-        put_bits(&pb, 4,
+        pb.put(
                  adpcm_ima_alp_compress_sample(c->status + ch, samples[st]));
       }
       samples += channels();
     }
 
-    flush_put_bits(&pb);
     return AV_OK;
   }
 };
@@ -741,7 +757,9 @@ class EncoderADPCM_MS : public ADPCMEncoderTrellis {
       bytestream_put_le16(&dst, c->status[i].sample2);
 
     if (avctx.trellis > 0) {
-      const int n = avctx.block_align - 7 * channels();
+      // samples per channel in this block: each byte holds two nibbles, and
+      // the 7 bytes per channel of header were already written
+      const int n = (avctx.block_align - 7 * channels()) * 2 / channels();
       uint8_t *buf = (uint8_t *)av_malloc(2 * n);
       if (!buf) return AVERROR(AVERROR_MEMORY);
       if (channels() == 1) {
@@ -893,22 +911,20 @@ class EncoderADPCM_IMA_APM : public ADPCMEncoder {
 
   int adpcm_encode_frame_impl(AVPacket *avpkt, const AVFrame *frame,
                               int *got_packet_ptr) {
-    PutBitContext pb;
-    init_put_bits(&pb, dst, pkt_size);
+    NibbleWriter pb{dst};
 
     av_assert(avctx.trellis == 0);
 
     for (int n = frame->nb_samples / 2; n > 0; n--) {
       for (int ch = 0; ch < channels(); ch++) {
-        put_bits(&pb, 4,
+        pb.put(
                  adpcm_ima_qt_compress_sample(c->status + ch, *samples++));
-        put_bits(&pb, 4,
+        pb.put(
                  adpcm_ima_qt_compress_sample(c->status + ch, samples[st]));
       }
       samples += channels();
     }
 
-    flush_put_bits(&pb);
     return AV_OK;
   }
 };
@@ -1014,17 +1030,16 @@ class EncoderADPCM_ARGO : public ADPCMEncoder {
     return sample;
   }
 
-  int64_t adpcm_argo_compress_block(ADPCMChannelStatus *cs, PutBitContext *pb,
+  /**
+   * Quantizes one block of 32 samples. When out is not null, it receives the
+   * control byte followed by 16 nibble pairs, most significant nibble first,
+   * which is the byte layout the decoder reads.
+   */
+  int64_t adpcm_argo_compress_block(ADPCMChannelStatus *cs, uint8_t *out,
                                     const int16_t *samples, int nsamples,
                                     int shift, int flag) {
     int64_t error = 0;
-
-    if (pb) {
-      put_bits(pb, 4, shift - 2);
-      put_bits(pb, 1, 0);
-      put_bits(pb, 1, !!flag);
-      put_bits(pb, 2, 0);
-    }
+    uint8_t nibbles[32] = {0};
 
     for (int n = 0; n < nsamples; n++) {
       /* Compress the nibble, then expand it to see how much precision we've
@@ -1033,8 +1048,15 @@ class EncoderADPCM_ARGO : public ADPCMEncoder {
       int16_t sample = ff_adpcm_argo_expand_nibble(cs, nibble, shift, flag);
 
       error += abs(samples[n] - sample);
+      nibbles[n] = (uint8_t)nibble;
+    }
 
-      if (pb) put_bits(pb, 4, nibble);
+    if (out) {
+      // control byte: shift - 2 in the high nibble, flag in bit 2
+      out[0] = (uint8_t)(((shift - 2) << 4) | (!!flag << 2));
+      for (int n = 0; n < 16; n++) {
+        out[1 + n] = (uint8_t)((nibbles[2 * n] << 4) | nibbles[2 * n + 1]);
+      }
     }
 
     return error;
@@ -1042,9 +1064,6 @@ class EncoderADPCM_ARGO : public ADPCMEncoder {
 
   int adpcm_encode_frame_impl(AVPacket *avpkt, const AVFrame *frame,
                               int *got_packet_ptr) {
-    PutBitContext pb;
-    init_put_bits(&pb, dst, pkt_size);
-
     av_assert(frame->nb_samples == 32);
 
     for (int ch = 0; ch < channels(); ch++) {
@@ -1069,14 +1088,13 @@ class EncoderADPCM_ARGO : public ADPCMEncoder {
         }
       }
 
-      /* Now actually do the encode. */
+      /* Now actually do the encode. Each channel occupies 17 bytes. */
       c->status[ch].sample1 = saved1;
       c->status[ch].sample2 = saved2;
-      adpcm_argo_compress_block(c->status + ch, &pb, samples_p[ch],
-                                frame->nb_samples, shift, flag);
+      adpcm_argo_compress_block(c->status + ch, dst + ch * 17,
+                                samples_p[ch], frame->nb_samples, shift, flag);
     }
 
-    flush_put_bits(&pb);
     return AV_OK;
   }
 };
@@ -1096,8 +1114,7 @@ class EncoderADPCM_IMA_WS : public ADPCMEncoder {
 
   int adpcm_encode_frame_impl(AVPacket *avpkt, const AVFrame *frame,
                               int *got_packet_ptr) {
-    PutBitContext pb;
-    init_put_bits(&pb, dst, pkt_size);
+    NibbleWriter pb{dst};
 
     av_assert(avctx.trellis == 0);
     for (int n = frame->nb_samples / 2; n > 0; n--) {
@@ -1106,13 +1123,266 @@ class EncoderADPCM_IMA_WS : public ADPCMEncoder {
         int t1, t2;
         t1 = adpcm_ima_compress_sample(&c->status[ch], *samples++);
         t2 = adpcm_ima_compress_sample(&c->status[ch], samples[st]);
-        put_bits(&pb, 4, t2);
-        put_bits(&pb, 4, t1);
+        pb.put( t2);
+        pb.put( t1);
       }
       samples += channels();
     }
-    flush_put_bits(&pb);
     return AV_OK;
+  }
+};
+
+/**
+ * @brief PlayStation ADPCM (VAG style) encoder. Each packet holds one 16 byte
+ * block per channel, which encodes 28 samples. Every block picks the filter
+ * and shift pair with the lowest error, and the history is tracked on the
+ * same unclipped values the decoder uses.
+ */
+class EncoderADPCM_PSX : public ADPCMEncoder {
+ public:
+  EncoderADPCM_PSX() {
+    setCodecID(AV_CODEC_ID_ADPCM_PSX);
+    sample_formats.push_back(AV_SAMPLE_FMT_S16P);
+  }
+
+  int adpcm_encode_init_impl() {
+    if (channels() < 1 || channels() > 6) return AVERROR(AVERROR_INVALID);
+    memset(&s->status, 0, sizeof(s->status));
+    avctx.frame_size = 28;
+    avctx.block_align = 16 * channels();
+    return AV_OK;
+  }
+
+  int adpcm_encode_frame_impl(AVPacket *avpkt, const AVFrame *frame,
+                              int *got_packet_ptr) {
+    if (frame->nb_samples != 28) return AVERROR(AVERROR_INVALID);
+    for (int ch = 0; ch < channels(); ch++) {
+      encodeBlock(&c->status[ch], samples_p[ch], dst + ch * 16);
+    }
+    return AV_OK;
+  }
+
+ protected:
+  void encodeBlock(ADPCMChannelStatus *cs, const int16_t *in, uint8_t *out) {
+    long long best_err = -1;
+    int best_nib[28] = {0};
+    int best_filter = 0, best_shift = 0, best_s1 = 0, best_s2 = 0;
+
+    for (int filter = 0; filter < 5; filter++) {
+      for (int shift = 0; shift <= 12; shift++) {
+        int nib[28];
+        int s1 = cs->sample1, s2 = cs->sample2;
+        long long err = 0;
+        for (int n = 0; n < 28; n++) {
+          int pred = (s1 * xa_adpcm_table[filter][0] +
+                      s2 * xa_adpcm_table[filter][1]) / 64;
+          int base = ((in[n] - pred) * (1 << shift)) / 4096;
+          int best_n = 0, best_e = 0x7fffffff, best_u = 0;
+          for (int cand = base - 1; cand <= base + 1; cand++) {
+            int v = cand < -8 ? -8 : (cand > 7 ? 7 : cand);
+            // same reconstruction as DecoderADPCM_PSX
+            int unclipped = pred + ((v * 4096) >> shift);
+            int e = in[n] - av_clip_int16(unclipped);
+            if (e < 0) e = -e;
+            if (e < best_e) {
+              best_e = e;
+              best_n = v;
+              best_u = unclipped;
+            }
+          }
+          nib[n] = best_n;
+          err += (long long)best_e * best_e;
+          s2 = s1;
+          s1 = best_u;
+        }
+        if (best_err < 0 || err < best_err) {
+          best_err = err;
+          best_filter = filter;
+          best_shift = shift;
+          best_s1 = s1;
+          best_s2 = s2;
+          memcpy(best_nib, nib, sizeof(nib));
+        }
+      }
+    }
+
+    out[0] = (uint8_t)((best_filter << 4) | best_shift);
+    out[1] = 0;  // flag: regular sample data
+    for (int k = 0; k < 14; k++) {
+      out[2 + k] = (uint8_t)((best_nib[2 * k] & 0x0F) |
+                             ((best_nib[2 * k + 1] & 0x0F) << 4));
+    }
+    cs->sample1 = best_s1;
+    cs->sample2 = best_s2;
+  }
+};
+
+/**
+ * @brief IMA ADPCM with a 4 byte per channel header (DK4). The header holds
+ * the first sample and the step index, followed by IMA nibbles. A packet
+ * encodes 1025 samples per channel.
+ */
+class EncoderADPCM_IMA_DK4 : public ADPCMEncoder {
+ public:
+  static const int FRAME_SIZE = 1025;
+
+  EncoderADPCM_IMA_DK4() {
+    setCodecID(AV_CODEC_ID_ADPCM_IMA_DK4);
+    sample_formats.push_back(AV_SAMPLE_FMT_S16);
+  }
+
+  int adpcm_encode_init_impl() {
+    // the decoder only supports mono and stereo
+    if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
+    memset(&s->status, 0, sizeof(s->status));
+    avctx.frame_size = FRAME_SIZE;
+    avctx.block_align = 4 * channels() + (FRAME_SIZE - 1) * channels() / 2;
+    return AV_OK;
+  }
+
+  int adpcm_encode_frame_impl(AVPacket *avpkt, const AVFrame *frame,
+                              int *got_packet_ptr) {
+    const int nch = channels();
+    if (frame->nb_samples != FRAME_SIZE) return AVERROR(AVERROR_INVALID);
+    uint8_t *out = dst;
+
+    // header: first sample (le16) and step index (le16) per channel
+    for (int ch = 0; ch < nch; ch++) {
+      ADPCMChannelStatus *cs = &c->status[ch];
+      int16_t first = samples[ch];
+      cs->prev_sample = first;
+      cs->step_index = 0;
+      *out++ = first & 0xFF;
+      *out++ = (first >> 8) & 0xFF;
+      *out++ = 0;
+      *out++ = 0;
+    }
+
+    // nibbles, in the order the decoder consumes them
+    if (nch == 2) {
+      for (int t = 1; t < FRAME_SIZE; t++) {
+        uint8_t left = adpcm_ima_compress_sample(&c->status[0], samples[t * 2]);
+        uint8_t right =
+            adpcm_ima_compress_sample(&c->status[1], samples[t * 2 + 1]);
+        *out++ = (left << 4) | right;
+      }
+    } else {
+      for (int t = 1; t < FRAME_SIZE; t += 2) {
+        uint8_t hi = adpcm_ima_compress_sample(&c->status[0], samples[t]);
+        uint8_t lo = adpcm_ima_compress_sample(&c->status[0], samples[t + 1]);
+        *out++ = (hi << 4) | lo;
+      }
+    }
+    return AV_OK;
+  }
+};
+
+/**
+ * @brief Yamaha ADPCM with planar output as used by AICA (Dreamcast). Each
+ * channel is stored as a contiguous run of bytes, low nibble first.
+ */
+class EncoderADPCM_AICA : public ADPCMEncoder {
+ public:
+  static const int FRAME_SIZE = 1024;
+
+  EncoderADPCM_AICA() {
+    setCodecID(AV_CODEC_ID_ADPCM_AICA);
+    sample_formats.push_back(AV_SAMPLE_FMT_S16P);
+  }
+
+  int adpcm_encode_init_impl() {
+    if (channels() < 1 || channels() > 6) return AVERROR(AVERROR_INVALID);
+    memset(&s->status, 0, sizeof(s->status));
+    avctx.frame_size = FRAME_SIZE;
+    avctx.block_align = (FRAME_SIZE / 2) * channels();
+    return AV_OK;
+  }
+
+  int adpcm_encode_frame_impl(AVPacket *avpkt, const AVFrame *frame,
+                              int *got_packet_ptr) {
+    if (frame->nb_samples != FRAME_SIZE) return AVERROR(AVERROR_INVALID);
+    for (int ch = 0; ch < channels(); ch++) {
+      uint8_t *out = dst + ch * (FRAME_SIZE / 2);
+      for (int k = 0; k < FRAME_SIZE / 2; k++) {
+        uint8_t lo = adpcm_yamaha_compress_sample(&c->status[ch],
+                                                  samples_p[ch][2 * k]);
+        uint8_t hi = adpcm_yamaha_compress_sample(&c->status[ch],
+                                                  samples_p[ch][2 * k + 1]);
+        out[k] = (hi << 4) | lo;
+      }
+    }
+    return AV_OK;
+  }
+};
+
+/**
+ * @brief OKI / MSM6258 ADPCM. The predictor works on 12 bit values and the
+ * step table is the OKI table, so the IMA encoder cannot be reused directly.
+ */
+class EncoderADPCM_IMA_OKI : public ADPCMEncoder {
+ public:
+  static const int FRAME_SIZE = 1024;
+
+  EncoderADPCM_IMA_OKI() {
+    setCodecID(AV_CODEC_ID_ADPCM_IMA_OKI);
+    sample_formats.push_back(AV_SAMPLE_FMT_S16);
+  }
+
+  int adpcm_encode_init_impl() {
+    if (channels() < 1 || channels() > 2) return AVERROR(AVERROR_INVALID);
+    memset(&s->status, 0, sizeof(s->status));
+    avctx.frame_size = FRAME_SIZE;
+    avctx.block_align = (FRAME_SIZE / 2) * channels();
+    return AV_OK;
+  }
+
+  int adpcm_encode_frame_impl(AVPacket *avpkt, const AVFrame *frame,
+                              int *got_packet_ptr) {
+    const int nch = channels();
+    if (frame->nb_samples != FRAME_SIZE) return AVERROR(AVERROR_INVALID);
+    uint8_t *out = dst;
+    if (nch == 2) {
+      for (int t = 0; t < FRAME_SIZE; t++) {
+        uint8_t left = quantize(0, samples[t * 2]);
+        uint8_t right = quantize(1, samples[t * 2 + 1]);
+        *out++ = (left << 4) | right;
+      }
+    } else {
+      for (int t = 0; t < FRAME_SIZE; t += 2) {
+        uint8_t hi = quantize(0, samples[t]);
+        uint8_t lo = quantize(0, samples[t + 1]);
+        *out++ = (hi << 4) | lo;
+      }
+    }
+    return AV_OK;
+  }
+
+ protected:
+  // picks the nibble closest to the input and advances the state exactly as
+  // DecoderADPCM_IMA_OKI::adpcm_ima_oki_expand_nibble does
+  uint8_t quantize(int ch, int16_t sample) {
+    ADPCMChannelStatus *cs = &c->status[ch];
+    int target = sample >> 4;
+    int diff = target - cs->predictor;
+    int step = oki_step_table[cs->step_index];
+    int mag = diff < 0 ? -diff : diff;
+
+    int best = 0, best_e = 0x7fffffff;
+    for (int d = 0; d < 8; d++) {
+      int rec = ((2 * d + 1) * step) >> 3;
+      int e = mag > rec ? mag - rec : rec - mag;
+      if (e < best_e) {
+        best_e = e;
+        best = d;
+      }
+    }
+    int nibble = best | (diff < 0 ? 8 : 0);
+
+    int rec = ((2 * best + 1) * step) >> 3;
+    cs->predictor = av_clip_intp2(cs->predictor + (nibble & 8 ? -rec : rec), 11);
+    cs->step_index =
+        av_clip(cs->step_index + ff_adpcm_index_table[nibble], 0, 48);
+    return (uint8_t)nibble;
   }
 };
 
@@ -1144,6 +1414,14 @@ class ADPCMEncoderFactory {
         return new EncoderADPCM_ARGO();
       case AV_CODEC_ID_ADPCM_IMA_WS:
         return new EncoderADPCM_IMA_WS();
+      case AV_CODEC_ID_ADPCM_PSX:
+        return new EncoderADPCM_PSX();
+      case AV_CODEC_ID_ADPCM_IMA_DK4:
+        return new EncoderADPCM_IMA_DK4();
+      case AV_CODEC_ID_ADPCM_AICA:
+        return new EncoderADPCM_AICA();
+      case AV_CODEC_ID_ADPCM_IMA_OKI:
+        return new EncoderADPCM_IMA_OKI();
 
       default:
         av_log(avctx, AV_LOG_ERROR, "ERROR: encoder [%d] not implemented\n", id);
