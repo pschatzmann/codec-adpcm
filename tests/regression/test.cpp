@@ -9,7 +9,7 @@
 #include <stdio.h>
 #include <utility>
 #include "ADPCM.h"
-#include "ADPCMVector.h"
+#include "adpcm/ADPCMVector.h"
 
 using namespace adpcm_ffmpeg;
 

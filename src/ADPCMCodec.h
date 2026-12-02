@@ -1,11 +1,12 @@
 #pragma once
-#include "adpcm-ffmpeg/adpcm.h"
-#include "adpcm-ffmpeg/bytestream.h"
-#include "adpcm-ffmpeg/config-adpcm.h"
+#include "adpcm/adpcm.h"
+#include "adpcm/ByteReader.h"
+#include "adpcm/ByteWriter.h"
+#include "adpcm/config-adpcm.h"
 #include "string.h"
 #include "stddef.h"
 #include "stdarg.h"
-#include "ADPCMVector.h"
+#include "adpcm/ADPCMVector.h"
 
 
 #pragma GCC diagnostic ignored "-Wcomment"

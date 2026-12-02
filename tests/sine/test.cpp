@@ -7,7 +7,7 @@
 #include <iostream>
 #include <string.h>
 #include "ADPCM.h"
-#include "ADPCMVector.h"
+#include "adpcm/ADPCMVector.h"
 #include "SineGenerator.h"
 
 using namespace adpcm_ffmpeg;

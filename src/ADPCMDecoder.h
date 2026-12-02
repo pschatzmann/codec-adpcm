@@ -2,9 +2,9 @@
 #include "ADPCM.h"
 #include "ADPCMCodec.h"
 #include "ADPCMEncoder.h"
-#include "adpcm-ffmpeg/adpcm.h"
-#include "adpcm-ffmpeg/bytestream.h"
-#include "adpcm-ffmpeg/get_bits.h"
+#include "adpcm/adpcm.h"
+#include "adpcm/ByteReader.h"
+#include "adpcm/BitReader.h"
 
 namespace adpcm_ffmpeg {
 
@@ -171,7 +171,7 @@ class ADPCMDecoder : public ADPCMCodec {
   int16_t **samples_p;
   int st; /* stereo */
   int nb_samples, coded_samples, approx_nb_samples, ret;
-  GetByteContext gb;
+  ByteReader gb;
 
   /// The result is not returned consistently: sometimes it is in the frame
   /// data, sometimes it is in the extra data. Here we check where it actually
@@ -413,7 +413,7 @@ class ADPCMDecoder : public ADPCMCodec {
    * @param[out] approx_nb_samples set to non-zero if the number of samples
    *                               returned is an approximation.
    */
-  int get_nb_samples(GetByteContext *gb, int buf_size, int *coded_samples,
+  int get_nb_samples(ByteReader &gb, int buf_size, int *coded_samples,
                      int *approx_nb_samples) {
     ADPCMDecodeContext *s = (ADPCMDecodeContext *)avctx.priv_data;
     int nb_samples = 0;
@@ -474,21 +474,21 @@ class ADPCMDecoder : public ADPCMCodec {
     /* more complex formats */
     switch (avctx.codec_id) {
       case AV_CODEC_ID_ADPCM_IMA_AMV:
-        bytestream2_skip(gb, 4);
+        gb.skip(4);
         has_coded_samples = 1;
-        *coded_samples = bytestream2_get_le32u(gb);
+        *coded_samples = gb.getLe32Unchecked();
         nb_samples = FFMIN((buf_size - 8) * 2, *coded_samples);
-        bytestream2_seek(gb, -8, SEEK_CUR);
+        gb.seek(-8, SEEK_CUR);
         break;
       case AV_CODEC_ID_ADPCM_EA:
         has_coded_samples = 1;
-        *coded_samples = bytestream2_get_le32(gb);
+        *coded_samples = gb.getLe32();
         *coded_samples -= *coded_samples % 28;
         nb_samples = (buf_size - 12) / 30 * 28;
         break;
       case AV_CODEC_ID_ADPCM_IMA_EA_EACS:
         has_coded_samples = 1;
-        *coded_samples = bytestream2_get_le32(gb);
+        *coded_samples = gb.getLe32();
         nb_samples = (buf_size - (4 + 8 * ch)) * 2 / ch;
         break;
       case AV_CODEC_ID_ADPCM_EA_MAXIS_XA:
@@ -503,15 +503,15 @@ class ADPCMDecoder : public ADPCMCodec {
         switch (avctx.codec_id) {
           case AV_CODEC_ID_ADPCM_EA_R1:
             header_size = 4 + 9 * ch;
-            *coded_samples = bytestream2_get_le32(gb);
+            *coded_samples = gb.getLe32();
             break;
           case AV_CODEC_ID_ADPCM_EA_R2:
             header_size = 4 + 5 * ch;
-            *coded_samples = bytestream2_get_le32(gb);
+            *coded_samples = gb.getLe32();
             break;
           case AV_CODEC_ID_ADPCM_EA_R3:
             header_size = 4 + 5 * ch;
-            *coded_samples = bytestream2_get_be32(gb);
+            *coded_samples = gb.getBe32();
             break;
         }
         *coded_samples -= *coded_samples % 28;
@@ -581,7 +581,7 @@ class ADPCMDecoder : public ADPCMCodec {
         int buf_bits = buf_size * 8 - 2;
         // the bitstream is little-endian (see BITSTREAM_READER_LE), so the
         // 2-bit format field is the low bits of the first byte
-        int nbits = (bytestream2_get_byte(gb) & 3) + 2;
+        int nbits = (gb.getByte() & 3) + 2;
         int block_hdr_size = 22 * ch;
         int block_size = block_hdr_size + nbits * ch * 4095;
         int nblocks = buf_bits / block_size;
@@ -598,10 +598,10 @@ class ADPCMDecoder : public ADPCMCodec {
           break;
         }
         has_coded_samples = 1;
-        bytestream2_skip(gb, 4);  // channel size
+        gb.skip(4);  // channel size
         *coded_samples = (avctx.codec_id == AV_CODEC_ID_ADPCM_THP_LE)
-                             ? bytestream2_get_le32(gb)
-                             : bytestream2_get_be32(gb);
+                             ? gb.getLe32()
+                             : gb.getBe32();
         buf_size -= 8 + 36 * ch;
         buf_size /= ch;
         nb_samples = buf_size / 8 * 14;
@@ -651,28 +651,28 @@ class ADPCMDecoder : public ADPCMCodec {
 
       case AV_CODEC_ID_ADPCM_IMA_APC:
         if (avctx.extradata && avctx.extradata_size >= 8) {
-          c->status[0].predictor = av_clip_intp2(AV_RL32(avctx.extradata), 18);
+          c->status[0].predictor = av_clip_intp2(loadLittleEndian<4>(avctx.extradata), 18);
           c->status[1].predictor =
-              av_clip_intp2(AV_RL32(avctx.extradata + 4), 18);
+              av_clip_intp2(loadLittleEndian<4>(avctx.extradata + 4), 18);
         }
         break;
 
       case AV_CODEC_ID_ADPCM_IMA_APM:
         if (avctx.extradata && avctx.extradata_size >= 28) {
           c->status[0].predictor =
-              av_clip_intp2(AV_RL32(avctx.extradata + 16), 18);
+              av_clip_intp2(loadLittleEndian<4>(avctx.extradata + 16), 18);
           c->status[0].step_index =
-              av_clip(AV_RL32(avctx.extradata + 20), 0, 88);
+              av_clip(loadLittleEndian<4>(avctx.extradata + 20), 0, 88);
           c->status[1].predictor =
-              av_clip_intp2(AV_RL32(avctx.extradata + 4), 18);
+              av_clip_intp2(loadLittleEndian<4>(avctx.extradata + 4), 18);
           c->status[1].step_index =
-              av_clip(AV_RL32(avctx.extradata + 8), 0, 88);
+              av_clip(loadLittleEndian<4>(avctx.extradata + 8), 0, 88);
         }
         break;
 
       case AV_CODEC_ID_ADPCM_IMA_WS:
         if (avctx.extradata && avctx.extradata_size >= 2)
-          c->vqa_version = AV_RL16(avctx.extradata);
+          c->vqa_version = loadLittleEndian<2>(avctx.extradata);
         break;
       default:
         /* Other codecs may want to handle this during decoding. */
@@ -697,20 +697,20 @@ class ADPCMDecoder : public ADPCMCodec {
     int rc = decode_frame_impl(frame, got_frame_ptr, avpkt);
     if (rc != AV_OK) return rc;
 
-    if (avpkt->size && bytestream2_tell(&gb) == 0) {
+    if (avpkt->size && gb.tell() == 0) {
       av_log(avctx, AV_LOG_ERROR, "Nothing consumed\n");
       return AVERROR_INVALIDDATA;
     }
 
     *got_frame_ptr = 1;
 
-    if (avpkt->size < bytestream2_tell(&gb)) {
+    if (avpkt->size < gb.tell()) {
       av_log(avctx, AV_LOG_ERROR, "Overread of %d < %d\n", avpkt->size,
-             bytestream2_tell(&gb));
+             gb.tell());
       return avpkt->size;
     }
 
-    return bytestream2_tell(&gb);
+    return gb.tell();
   }
 
   int decode_frame_init(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
@@ -718,9 +718,9 @@ class ADPCMDecoder : public ADPCMCodec {
     buf_size = avpkt->size;
     c = (ADPCMDecodeContext *)avctx.priv_data;
 
-    bytestream2_init(&gb, buf, buf_size);
+    gb.init(buf, buf_size);
     nb_samples =
-        get_nb_samples(&gb, buf_size, &coded_samples, &approx_nb_samples);
+        get_nb_samples(gb, buf_size, &coded_samples, &approx_nb_samples);
     if (nb_samples <= 0) {
       av_log(avctx, AV_LOG_ERROR, "invalid number of samples in packet\n");
       return AVERROR_INVALIDDATA;
@@ -776,7 +776,7 @@ class DecoderADPCM_IMA_QT : public ADPCMDecoder {
       /* (pppppp) (piiiiiii) */
 
       /* Bits 15-7 are the _top_ 9 bits of the 16-bit initial predictor value */
-      predictor = sign_extend(bytestream2_get_be16u(&gb), 16);
+      predictor = sign_extend(gb.getBe16Unchecked(), 16);
       step_index = predictor & 0x7F;
       predictor &= ~0x7F;
 
@@ -799,7 +799,7 @@ class DecoderADPCM_IMA_QT : public ADPCMDecoder {
       samples = samples_p[channel];
 
       for (int m = 0; m < 64; m += 2) {
-        int byte = bytestream2_get_byteu(&gb);
+        int byte = gb.getByteUnchecked();
         samples[m] = adpcm_ima_qt_expand_nibble(cs, byte & 0x0F);
         samples[m + 1] = adpcm_ima_qt_expand_nibble(cs, byte >> 4);
       }
@@ -814,12 +814,12 @@ class DecoderADPCM_IMA_WAV : public ADPCMDecoder {
     setCodecID(AV_CODEC_ID_ADPCM_IMA_WAV);
     sample_formats.push_back(AV_SAMPLE_FMT_S16P);
   }
-  int16_t adpcm_ima_wav_expand_nibble(ADPCMChannelStatus *c, GetBitContext *gb,
+  int16_t adpcm_ima_wav_expand_nibble(ADPCMChannelStatus *c, BitReader &gb,
                                       int bps) {
     int nibble, step_index, predictor, sign, delta, diff, step, shift;
 
     shift = bps - 1;
-    nibble = get_bits_le(gb, bps), step = ff_adpcm_step_table[c->step_index];
+    nibble = gb.read(bps), step = ff_adpcm_step_table[c->step_index];
     step_index = c->step_index + adpcm_index_tables[bps - 2][nibble];
     step_index = av_clip(step_index, 0, 88);
 
@@ -842,9 +842,9 @@ class DecoderADPCM_IMA_WAV : public ADPCMDecoder {
     for (int i = 0; i < channels(); i++) {
       ADPCMChannelStatus *cs = &c->status[i];
       cs->predictor = samples_p[i][0] =
-          sign_extend(bytestream2_get_le16u(&gb), 16);
+          sign_extend(gb.getLe16Unchecked(), 16);
 
-      cs->step_index = sign_extend(bytestream2_get_le16u(&gb), 16);
+      cs->step_index = sign_extend(gb.getLe16Unchecked(), 16);
       if (cs->step_index > 88u) {
         av_log(avctx, AV_LOG_ERROR, "ERROR: step_index[%d] = %i\n", i,
                cs->step_index);
@@ -858,7 +858,7 @@ class DecoderADPCM_IMA_WAV : public ADPCMDecoder {
       int block_size =
           ff_adpcm_ima_block_sizes[avctx.bits_per_coded_sample - 2];
       uint8_t temp[20 + AV_INPUT_BUFFER_PADDING_SIZE] = {0};
-      GetBitContext g;
+      BitReader g;
 
       for (int n = 0; n < (nb_samples - 1) / samples_per_block; n++) {
         for (int i = 0; i < channels(); i++) {
@@ -868,22 +868,22 @@ class DecoderADPCM_IMA_WAV : public ADPCMDecoder {
             temp[j] = buf[4 * channels() + block_size * n * channels() + (j % 4) +
                           (j / 4) * (channels() * 4) + i * 4];
           }
-          ret = init_get_bits8(&g, (const uint8_t *)&temp, block_size);
+          ret = g.initBytes((const uint8_t *)&temp, block_size);
           if (ret < 0) return ret;
           for (int m = 0; m < samples_per_block; m++) {
             samples[m] = adpcm_ima_wav_expand_nibble(
-                cs, &g, avctx.bits_per_coded_sample);
+                cs, g, avctx.bits_per_coded_sample);
           }
         }
       }
-      bytestream2_skip(&gb, avctx.block_align - channels() * 4);
+      gb.skip(avctx.block_align - channels() * 4);
     } else {
       for (int n = 0; n < (nb_samples - 1) / 8; n++) {
         for (int i = 0; i < channels(); i++) {
           ADPCMChannelStatus *cs = &c->status[i];
           samples = &samples_p[i][1 + n * 8];
           for (int m = 0; m < 8; m += 2) {
-            int v = bytestream2_get_byteu(&gb);
+            int v = gb.getByteUnchecked();
             samples[m] = adpcm_ima_expand_nibble(cs, v & 0x0F, 3);
             samples[m + 1] = adpcm_ima_expand_nibble(cs, v >> 4, 3);
           }
@@ -902,10 +902,10 @@ class DecoderADPCM_4XM : public ADPCMDecoder {
   }
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int i = 0; i < channels(); i++)
-      c->status[i].predictor = sign_extend(bytestream2_get_le16u(&gb), 16);
+      c->status[i].predictor = sign_extend(gb.getLe16Unchecked(), 16);
 
     for (int i = 0; i < channels(); i++) {
-      c->status[i].step_index = sign_extend(bytestream2_get_le16u(&gb), 16);
+      c->status[i].step_index = sign_extend(gb.getLe16Unchecked(), 16);
       if (c->status[i].step_index > 88u) {
         av_log(avctx, AV_LOG_ERROR, "ERROR: step_index[%d] = %i\n", i,
                c->status[i].step_index);
@@ -917,7 +917,7 @@ class DecoderADPCM_4XM : public ADPCMDecoder {
       ADPCMChannelStatus *cs = &c->status[i];
       samples = samples_p[i];
       for (int n = nb_samples >> 1; n > 0; n--) {
-        int v = bytestream2_get_byteu(&gb);
+        int v = gb.getByteUnchecked();
         *samples++ = adpcm_ima_expand_nibble(cs, v & 0x0F, 4);
         *samples++ = adpcm_ima_expand_nibble(cs, v >> 4, 4);
       }
@@ -975,12 +975,12 @@ class DecoderADPCM_AGM : public ADPCMDecoder {
 
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int i = 0; i < channels(); i++)
-      c->status[i].predictor = sign_extend(bytestream2_get_le16u(&gb), 16);
+      c->status[i].predictor = sign_extend(gb.getLe16Unchecked(), 16);
     for (int i = 0; i < channels(); i++)
-      c->status[i].step = sign_extend(bytestream2_get_le16u(&gb), 16);
+      c->status[i].step = sign_extend(gb.getLe16Unchecked(), 16);
 
     for (int n = 0; n < nb_samples >> (1 - st); n++) {
-      int v = bytestream2_get_byteu(&gb);
+      int v = gb.getByteUnchecked();
       *samples++ = adpcm_agm_expand_nibble(&c->status[0], v & 0xF);
       *samples++ = adpcm_agm_expand_nibble(&c->status[st], v >> 4);
     }
@@ -1020,7 +1020,7 @@ class DecoderADPCM_MS : public ADPCMDecoder {
     if (avctx.nb_channels > 2) {
       for (int channel = 0; channel < avctx.nb_channels; channel++) {
         samples = samples_p[channel];
-        block_predictor = bytestream2_get_byteu(&gb);
+        block_predictor = gb.getByteUnchecked();
         if (block_predictor > 6) {
           av_log(avctx, AV_LOG_ERROR, "ERROR: block_predictor[%d] = %d\n",
                  channel, block_predictor);
@@ -1028,21 +1028,21 @@ class DecoderADPCM_MS : public ADPCMDecoder {
         }
         c->status[channel].coeff1 = ff_adpcm_AdaptCoeff1[block_predictor];
         c->status[channel].coeff2 = ff_adpcm_AdaptCoeff2[block_predictor];
-        c->status[channel].idelta = sign_extend(bytestream2_get_le16u(&gb), 16);
+        c->status[channel].idelta = sign_extend(gb.getLe16Unchecked(), 16);
         c->status[channel].sample1 =
-            sign_extend(bytestream2_get_le16u(&gb), 16);
+            sign_extend(gb.getLe16Unchecked(), 16);
         c->status[channel].sample2 =
-            sign_extend(bytestream2_get_le16u(&gb), 16);
+            sign_extend(gb.getLe16Unchecked(), 16);
         *samples++ = c->status[channel].sample2;
         *samples++ = c->status[channel].sample1;
         for (int n = (nb_samples - 2) >> 1; n > 0; n--) {
-          int byte = bytestream2_get_byteu(&gb);
+          int byte = gb.getByteUnchecked();
           *samples++ = adpcm_ms_expand_nibble(&c->status[channel], byte >> 4);
           *samples++ = adpcm_ms_expand_nibble(&c->status[channel], byte & 0x0F);
         }
       }
     } else {
-      block_predictor = bytestream2_get_byteu(&gb);
+      block_predictor = gb.getByteUnchecked();
       if (block_predictor > 6) {
         av_log(avctx, AV_LOG_ERROR, "ERROR: block_predictor[0] = %d\n",
                block_predictor);
@@ -1051,7 +1051,7 @@ class DecoderADPCM_MS : public ADPCMDecoder {
       c->status[0].coeff1 = ff_adpcm_AdaptCoeff1[block_predictor];
       c->status[0].coeff2 = ff_adpcm_AdaptCoeff2[block_predictor];
       if (st) {
-        block_predictor = bytestream2_get_byteu(&gb);
+        block_predictor = gb.getByteUnchecked();
         if (block_predictor > 6) {
           av_log(avctx, AV_LOG_ERROR, "ERROR: block_predictor[1] = %d\n",
                  block_predictor);
@@ -1060,24 +1060,24 @@ class DecoderADPCM_MS : public ADPCMDecoder {
         c->status[1].coeff1 = ff_adpcm_AdaptCoeff1[block_predictor];
         c->status[1].coeff2 = ff_adpcm_AdaptCoeff2[block_predictor];
       }
-      c->status[0].idelta = sign_extend(bytestream2_get_le16u(&gb), 16);
+      c->status[0].idelta = sign_extend(gb.getLe16Unchecked(), 16);
       if (st) {
-        c->status[1].idelta = sign_extend(bytestream2_get_le16u(&gb), 16);
+        c->status[1].idelta = sign_extend(gb.getLe16Unchecked(), 16);
       }
 
-      c->status[0].sample1 = sign_extend(bytestream2_get_le16u(&gb), 16);
+      c->status[0].sample1 = sign_extend(gb.getLe16Unchecked(), 16);
       if (st)
-        c->status[1].sample1 = sign_extend(bytestream2_get_le16u(&gb), 16);
-      c->status[0].sample2 = sign_extend(bytestream2_get_le16u(&gb), 16);
+        c->status[1].sample1 = sign_extend(gb.getLe16Unchecked(), 16);
+      c->status[0].sample2 = sign_extend(gb.getLe16Unchecked(), 16);
       if (st)
-        c->status[1].sample2 = sign_extend(bytestream2_get_le16u(&gb), 16);
+        c->status[1].sample2 = sign_extend(gb.getLe16Unchecked(), 16);
 
       *samples++ = c->status[0].sample2;
       if (st) *samples++ = c->status[1].sample2;
       *samples++ = c->status[0].sample1;
       if (st) *samples++ = c->status[1].sample1;
       for (int n = (nb_samples - 2) >> (1 - st); n > 0; n--) {
-        int byte = bytestream2_get_byteu(&gb);
+        int byte = gb.getByteUnchecked();
         *samples++ = adpcm_ms_expand_nibble(&c->status[0], byte >> 4);
         *samples++ = adpcm_ms_expand_nibble(&c->status[st], byte & 0x0F);
       }
@@ -1102,24 +1102,24 @@ class DecoderADPCM_MTAF : public ADPCMDecoder {
 
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel += 2) {
-      bytestream2_skipu(&gb, 4);
-      c->status[channel].step = bytestream2_get_le16u(&gb) & 0x1f;
-      c->status[channel + 1].step = bytestream2_get_le16u(&gb) & 0x1f;
+      gb.skipUnchecked(4);
+      c->status[channel].step = gb.getLe16Unchecked() & 0x1f;
+      c->status[channel + 1].step = gb.getLe16Unchecked() & 0x1f;
       c->status[channel].predictor =
-          sign_extend(bytestream2_get_le16u(&gb), 16);
-      bytestream2_skipu(&gb, 2);
+          sign_extend(gb.getLe16Unchecked(), 16);
+      gb.skipUnchecked(2);
       c->status[channel + 1].predictor =
-          sign_extend(bytestream2_get_le16u(&gb), 16);
-      bytestream2_skipu(&gb, 2);
+          sign_extend(gb.getLe16Unchecked(), 16);
+      gb.skipUnchecked(2);
       for (int n = 0; n < nb_samples; n += 2) {
-        int v = bytestream2_get_byteu(&gb);
+        int v = gb.getByteUnchecked();
         samples_p[channel][n] =
             adpcm_mtaf_expand_nibble(&c->status[channel], v & 0x0F);
         samples_p[channel][n + 1] =
             adpcm_mtaf_expand_nibble(&c->status[channel], v >> 4);
       }
       for (int n = 0; n < nb_samples; n += 2) {
-        int v = bytestream2_get_byteu(&gb);
+        int v = gb.getByteUnchecked();
         samples_p[channel + 1][n] =
             adpcm_mtaf_expand_nibble(&c->status[channel + 1], v & 0x0F);
         samples_p[channel + 1][n + 1] =
@@ -1139,8 +1139,8 @@ class DecoderADPCM_IMA_DK4 : public ADPCMDecoder {
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel++) {
       ADPCMChannelStatus *cs = &c->status[channel];
-      cs->predictor = *samples++ = sign_extend(bytestream2_get_le16u(&gb), 16);
-      cs->step_index = sign_extend(bytestream2_get_le16u(&gb), 16);
+      cs->predictor = *samples++ = sign_extend(gb.getLe16Unchecked(), 16);
+      cs->step_index = sign_extend(gb.getLe16Unchecked(), 16);
       if (cs->step_index > 88u) {
         av_log(avctx, AV_LOG_ERROR, "ERROR: step_index[%d] = %i\n", channel,
                cs->step_index);
@@ -1148,7 +1148,7 @@ class DecoderADPCM_IMA_DK4 : public ADPCMDecoder {
       }
     }
     for (int n = (nb_samples - 1) >> (1 - st); n > 0; n--) {
-      int v = bytestream2_get_byteu(&gb);
+      int v = gb.getByteUnchecked();
       *samples++ = adpcm_ima_expand_nibble(&c->status[0], v >> 4, 3);
       *samples++ = adpcm_ima_expand_nibble(&c->status[st], v & 0x0F, 3);
     }
@@ -1170,7 +1170,7 @@ class DecoderADPCM_IMA_DK3 : public ADPCMDecoder {
       nibble = last_byte >> 4;
       decode_top_nibble_next = 0;
     } else {
-      last_byte = bytestream2_get_byteu(&gb);
+      last_byte = gb.getByteUnchecked();
       nibble = last_byte & 0x0F;
       decode_top_nibble_next = 1;
     }
@@ -1183,11 +1183,11 @@ class DecoderADPCM_IMA_DK3 : public ADPCMDecoder {
     int diff_channel;
     const int16_t *samples_end = samples + channels() * nb_samples;
 
-    bytestream2_skipu(&gb, 10);
-    c->status[0].predictor = sign_extend(bytestream2_get_le16u(&gb), 16);
-    c->status[1].predictor = sign_extend(bytestream2_get_le16u(&gb), 16);
-    c->status[0].step_index = bytestream2_get_byteu(&gb);
-    c->status[1].step_index = bytestream2_get_byteu(&gb);
+    gb.skipUnchecked(10);
+    c->status[0].predictor = sign_extend(gb.getLe16Unchecked(), 16);
+    c->status[1].predictor = sign_extend(gb.getLe16Unchecked(), 16);
+    c->status[0].step_index = gb.getByteUnchecked();
+    c->status[1].step_index = gb.getByteUnchecked();
     if (c->status[0].step_index > 88u || c->status[1].step_index > 88u) {
       av_log(avctx, AV_LOG_ERROR, "ERROR: step_index = %i/%i\n",
              c->status[0].step_index, c->status[1].step_index);
@@ -1223,7 +1223,7 @@ class DecoderADPCM_IMA_DK3 : public ADPCMDecoder {
       *samples++ = c->status[0].predictor - c->status[1].predictor;
     }
 
-    if ((bytestream2_tell(&gb) & 1)) bytestream2_skip(&gb, 1);
+    if ((gb.tell() & 1)) gb.skip(1);
     return AV_OK;
   }
 };
@@ -1237,8 +1237,8 @@ class DecoderADPCM_IMA_ISS : public ADPCMDecoder {
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel++) {
       ADPCMChannelStatus *cs = &c->status[channel];
-      cs->predictor = sign_extend(bytestream2_get_le16u(&gb), 16);
-      cs->step_index = sign_extend(bytestream2_get_le16u(&gb), 16);
+      cs->predictor = sign_extend(gb.getLe16Unchecked(), 16);
+      cs->step_index = sign_extend(gb.getLe16Unchecked(), 16);
       if (cs->step_index > 88u) {
         av_log(avctx, AV_LOG_ERROR, "ERROR: step_index[%d] = %i\n", channel,
                cs->step_index);
@@ -1248,7 +1248,7 @@ class DecoderADPCM_IMA_ISS : public ADPCMDecoder {
 
     for (int n = nb_samples >> (1 - st); n > 0; n--) {
       int v1, v2;
-      int v = bytestream2_get_byteu(&gb);
+      int v = gb.getByteUnchecked();
       /* nibbles are swapped for mono */
       if (st) {
         v1 = v >> 4;
@@ -1273,8 +1273,8 @@ class DecoderADPCM_IMA_MOFLEX : public ADPCMDecoder {
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel++) {
       ADPCMChannelStatus *cs = &c->status[channel];
-      cs->step_index = sign_extend(bytestream2_get_le16u(&gb), 16);
-      cs->predictor = sign_extend(bytestream2_get_le16u(&gb), 16);
+      cs->step_index = sign_extend(gb.getLe16Unchecked(), 16);
+      cs->predictor = sign_extend(gb.getLe16Unchecked(), 16);
       if (cs->step_index > 88u) {
         av_log(avctx, AV_LOG_ERROR, "ERROR: step_index[%d] = %i\n", channel,
                cs->step_index);
@@ -1286,7 +1286,7 @@ class DecoderADPCM_IMA_MOFLEX : public ADPCMDecoder {
       for (int channel = 0; channel < channels(); channel++) {
         samples = samples_p[channel] + 256 * subframe;
         for (int n = 0; n < 256; n += 2) {
-          int v = bytestream2_get_byteu(&gb);
+          int v = gb.getByteUnchecked();
           *samples++ =
               adpcm_ima_expand_nibble(&c->status[channel], v & 0x0F, 3);
           *samples++ = adpcm_ima_expand_nibble(&c->status[channel], v >> 4, 3);
@@ -1307,9 +1307,9 @@ class DecoderADPCM_IMA_DAT4 : public ADPCMDecoder {
     for (int channel = 0; channel < channels(); channel++) {
       ADPCMChannelStatus *cs = &c->status[channel];
       samples = samples_p[channel];
-      bytestream2_skip(&gb, 4);
+      gb.skip(4);
       for (int n = 0; n < nb_samples; n += 2) {
-        int v = bytestream2_get_byteu(&gb);
+        int v = gb.getByteUnchecked();
         *samples++ = adpcm_ima_expand_nibble(cs, v >> 4, 3);
         *samples++ = adpcm_ima_expand_nibble(cs, v & 0x0F, 3);
       }
@@ -1326,7 +1326,7 @@ class DecoderADPCM_IMA_APC : public ADPCMDecoder {
   }
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples >> (1 - st); n > 0; n--) {
-      int v = bytestream2_get_byteu(&gb);
+      int v = gb.getByteUnchecked();
       *samples++ = adpcm_ima_expand_nibble(&c->status[0], v >> 4, 3);
       *samples++ = adpcm_ima_expand_nibble(&c->status[st], v & 0x0F, 3);
     }
@@ -1342,7 +1342,7 @@ class DecoderADPCM_IMA_SSI : public ADPCMDecoder {
   }
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples >> (1 - st); n > 0; n--) {
-      int v = bytestream2_get_byteu(&gb);
+      int v = gb.getByteUnchecked();
       *samples++ = adpcm_ima_qt_expand_nibble(&c->status[0], v >> 4);
       *samples++ = adpcm_ima_qt_expand_nibble(&c->status[st], v & 0x0F);
     }
@@ -1359,7 +1359,7 @@ class DecoderADPCM_IMA_APM : public ADPCMDecoder {
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples / 2; n > 0; n--) {
       for (int channel = 0; channel < channels(); channel++) {
-        int v = bytestream2_get_byteu(&gb);
+        int v = gb.getByteUnchecked();
         *samples++ = adpcm_ima_qt_expand_nibble(&c->status[channel], v >> 4);
         samples[st] = adpcm_ima_qt_expand_nibble(&c->status[channel], v & 0x0F);
       }
@@ -1403,7 +1403,7 @@ class DecoderADPCM_IMA_ALP : public ADPCMDecoder {
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples / 2; n > 0; n--) {
       for (int channel = 0; channel < channels(); channel++) {
-        int v = bytestream2_get_byteu(&gb);
+        int v = gb.getByteUnchecked();
         *samples++ =
             adpcm_ima_alp_expand_nibble(&c->status[channel], v >> 4, 2);
         samples[st] =
@@ -1425,7 +1425,7 @@ class DecoderADPCM_IMA_CUNNING : public ADPCMDecoder {
     for (int channel = 0; channel < channels(); channel++) {
       int16_t *smp = samples_p[channel];
       for (int n = 0; n < nb_samples / 2; n++) {
-        int v = bytestream2_get_byteu(&gb);
+        int v = gb.getByteUnchecked();
         *smp++ = adpcm_ima_cunning_expand_nibble(&c->status[channel], v & 0x0F);
         *smp++ = adpcm_ima_cunning_expand_nibble(&c->status[channel], v >> 4);
       }
@@ -1464,7 +1464,7 @@ class DecoderADPCM_IMA_OKI : public ADPCMDecoder {
 
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples >> (1 - st); n > 0; n--) {
-      int v = bytestream2_get_byteu(&gb);
+      int v = gb.getByteUnchecked();
       *samples++ = adpcm_ima_oki_expand_nibble(&c->status[0], v >> 4);
       *samples++ = adpcm_ima_oki_expand_nibble(&c->status[st], v & 0x0F);
     }
@@ -1481,8 +1481,8 @@ class DecoderADPCM_IMA_RAD : public ADPCMDecoder {
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel++) {
       ADPCMChannelStatus *cs = &c->status[channel];
-      cs->step_index = sign_extend(bytestream2_get_le16u(&gb), 16);
-      cs->predictor = sign_extend(bytestream2_get_le16u(&gb), 16);
+      cs->step_index = sign_extend(gb.getLe16Unchecked(), 16);
+      cs->predictor = sign_extend(gb.getLe16Unchecked(), 16);
       if (cs->step_index > 88u) {
         av_log(avctx, AV_LOG_ERROR, "ERROR: step_index[%d] = %i\n", channel,
                cs->step_index);
@@ -1492,8 +1492,8 @@ class DecoderADPCM_IMA_RAD : public ADPCMDecoder {
     for (int n = 0; n < nb_samples / 2; n++) {
       int byte[2];
 
-      byte[0] = bytestream2_get_byteu(&gb);
-      if (st) byte[1] = bytestream2_get_byteu(&gb);
+      byte[0] = gb.getByteUnchecked();
+      if (st) byte[1] = gb.getByteUnchecked();
       for (int channel = 0; channel < channels(); channel++) {
         *samples++ = adpcm_ima_expand_nibble(&c->status[channel],
                                              byte[channel] & 0x0F, 3);
@@ -1520,7 +1520,7 @@ class DecoderADPCM_IMA_WS : public ADPCMDecoder {
         int16_t *smp = samples_p[channel];
 
         for (int n = nb_samples / 2; n > 0; n--) {
-          int v = bytestream2_get_byteu(&gb);
+          int v = gb.getByteUnchecked();
           *smp++ = adpcm_ima_expand_nibble(&c->status[channel], v & 0x0F, 3);
           *smp++ = adpcm_ima_expand_nibble(&c->status[channel], v >> 4, 3);
         }
@@ -1528,7 +1528,7 @@ class DecoderADPCM_IMA_WS : public ADPCMDecoder {
     } else {
       for (int n = nb_samples / 2; n > 0; n--) {
         for (int channel = 0; channel < channels(); channel++) {
-          int v = bytestream2_get_byteu(&gb);
+          int v = gb.getByteUnchecked();
           *samples++ =
               adpcm_ima_expand_nibble(&c->status[channel], v & 0x0F, 3);
           samples[st] = adpcm_ima_expand_nibble(&c->status[channel], v >> 4, 3);
@@ -1536,7 +1536,7 @@ class DecoderADPCM_IMA_WS : public ADPCMDecoder {
         samples += channels();
       }
     }
-    bytestream2_seek(&gb, 0, SEEK_END);
+    gb.seek(0, SEEK_END);
     return AV_OK;
   }
 };
@@ -1549,21 +1549,21 @@ class DecoderADPCM_XMD : public ADPCMDecoder {
   }
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     int bytes_remaining, block = 0;
-    while (bytestream2_get_bytes_left(&gb) >= 21 * channels()) {
+    while (gb.bytesLeft() >= 21 * channels()) {
       for (int channel = 0; channel < channels(); channel++) {
         int16_t *out = samples_p[channel] + block * 32;
         int16_t history[2];
         uint16_t scale;
 
-        history[1] = sign_extend(bytestream2_get_le16(&gb), 16);
-        history[0] = sign_extend(bytestream2_get_le16(&gb), 16);
-        scale = bytestream2_get_le16(&gb);
+        history[1] = sign_extend(gb.getLe16(), 16);
+        history[0] = sign_extend(gb.getLe16(), 16);
+        scale = gb.getLe16();
 
         out[0] = history[1];
         out[1] = history[0];
 
         for (int n = 0; n < 15; n++) {
-          unsigned byte = bytestream2_get_byte(&gb);
+          unsigned byte = gb.getByte();
           int32_t nibble[2];
 
           nibble[0] = sign_extend(byte & 15, 4);
@@ -1583,9 +1583,9 @@ class DecoderADPCM_XMD : public ADPCMDecoder {
 
       block++;
     }
-    bytes_remaining = bytestream2_get_bytes_left(&gb);
+    bytes_remaining = gb.bytesLeft();
     if (bytes_remaining > 0) {
-      bytestream2_skip(&gb, bytes_remaining);
+      gb.skip(bytes_remaining);
     }
     return AV_OK;
   }
@@ -1690,19 +1690,19 @@ class DecoderADPCM_XA : public ADPCMDecoder {
     int samples_per_block = 28 * (3 - channels()) * 4;
     int sample_offset = 0;
     int bytes_remaining;
-    while (bytestream2_get_bytes_left(&gb) >= 128) {
+    while (gb.bytesLeft() >= 128) {
       if ((ret =
-               xa_decode(out0, out1, buf + bytestream2_tell(&gb), &c->status[0],
+               xa_decode(out0, out1, buf + gb.tell(), &c->status[0],
                          &c->status[1], channels(), sample_offset)) < 0)
         return ret;
-      bytestream2_skipu(&gb, 128);
+      gb.skipUnchecked(128);
       sample_offset += samples_per_block;
     }
     /* Less than a full block of data left, e.g. when reading from
      * 2324 byte per sector XA; the remainder is padding */
-    bytes_remaining = bytestream2_get_bytes_left(&gb);
+    bytes_remaining = gb.bytesLeft();
     if (bytes_remaining > 0) {
-      bytestream2_skip(&gb, bytes_remaining);
+      gb.skip(bytes_remaining);
     }
     return AV_OK;
   }
@@ -1716,7 +1716,7 @@ class DecoderADPCM_IMA_EA_EACS : public ADPCMDecoder {
   }
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int i = 0; i <= st; i++) {
-      c->status[i].step_index = bytestream2_get_le32u(&gb);
+      c->status[i].step_index = gb.getLe32Unchecked();
       if (c->status[i].step_index > 88u) {
         av_log(avctx, AV_LOG_ERROR, "ERROR: step_index[%d] = %i\n", i,
                c->status[i].step_index);
@@ -1724,13 +1724,13 @@ class DecoderADPCM_IMA_EA_EACS : public ADPCMDecoder {
       }
     }
     for (int i = 0; i <= st; i++) {
-      c->status[i].predictor = bytestream2_get_le32u(&gb);
+      c->status[i].predictor = gb.getLe32Unchecked();
       if (FFABS((int64_t)c->status[i].predictor) > (1 << 16))
         return AVERROR_INVALIDDATA;
     }
 
     for (int n = nb_samples >> (1 - st); n > 0; n--) {
-      int byte = bytestream2_get_byteu(&gb);
+      int byte = gb.getByteUnchecked();
       *samples++ = adpcm_ima_expand_nibble(&c->status[0], byte >> 4, 3);
       *samples++ = adpcm_ima_expand_nibble(&c->status[st], byte & 0x0F, 3);
     }
@@ -1746,7 +1746,7 @@ class DecoderADPCM_IMA_EA_SEAD : public ADPCMDecoder {
   }
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples >> (1 - st); n > 0; n--) {
-      int byte = bytestream2_get_byteu(&gb);
+      int byte = gb.getByteUnchecked();
       *samples++ = adpcm_ima_expand_nibble(&c->status[0], byte >> 4, 6);
       *samples++ = adpcm_ima_expand_nibble(&c->status[st], byte & 0x0F, 6);
     }
@@ -1772,24 +1772,24 @@ class DecoderADPCM_EA : public ADPCMDecoder {
 
     if (channels() != 2) return AVERROR_INVALIDDATA;
 
-    current_left_sample = sign_extend(bytestream2_get_le16u(&gb), 16);
-    previous_left_sample = sign_extend(bytestream2_get_le16u(&gb), 16);
-    current_right_sample = sign_extend(bytestream2_get_le16u(&gb), 16);
-    previous_right_sample = sign_extend(bytestream2_get_le16u(&gb), 16);
+    current_left_sample = sign_extend(gb.getLe16Unchecked(), 16);
+    previous_left_sample = sign_extend(gb.getLe16Unchecked(), 16);
+    current_right_sample = sign_extend(gb.getLe16Unchecked(), 16);
+    previous_right_sample = sign_extend(gb.getLe16Unchecked(), 16);
 
     for (int count1 = 0; count1 < nb_samples / 28; count1++) {
-      int byte = bytestream2_get_byteu(&gb);
+      int byte = gb.getByteUnchecked();
       coeff1l = ea_adpcm_table[byte >> 4];
       coeff2l = ea_adpcm_table[(byte >> 4) + 4];
       coeff1r = ea_adpcm_table[byte & 0x0F];
       coeff2r = ea_adpcm_table[(byte & 0x0F) + 4];
 
-      byte = bytestream2_get_byteu(&gb);
+      byte = gb.getByteUnchecked();
       shift_left = 20 - (byte >> 4);
       shift_right = 20 - (byte & 0x0F);
 
       for (int count2 = 0; count2 < 28; count2++) {
-        byte = bytestream2_get_byteu(&gb);
+        byte = gb.getByteUnchecked();
         next_left_sample = sign_extend(byte >> 4, 4) * (1 << shift_left);
         next_right_sample = sign_extend(byte, 4) * (1 << shift_right);
 
@@ -1810,7 +1810,7 @@ class DecoderADPCM_EA : public ADPCMDecoder {
       }
     }
 
-    bytestream2_skip(&gb, 2);  // Skip terminating 0x0000
+    gb.skip(2);  // Skip terminating 0x0000
     return AV_OK;
   }
 };
@@ -1825,7 +1825,7 @@ class DecoderADPCM_EA_MAXIS_XA : public ADPCMDecoder {
     int coeff[2][2], shift[2];
 
     for (int channel = 0; channel < channels(); channel++) {
-      int byte = bytestream2_get_byteu(&gb);
+      int byte = gb.getByteUnchecked();
       for (int i = 0; i < 2; i++)
         coeff[channel][i] = ea_adpcm_table[(byte >> 4) + 4 * i];
       shift[channel] = 20 - (byte & 0x0F);
@@ -1833,8 +1833,8 @@ class DecoderADPCM_EA_MAXIS_XA : public ADPCMDecoder {
     for (int count1 = 0; count1 < nb_samples / 2; count1++) {
       int byte[2];
 
-      byte[0] = bytestream2_get_byteu(&gb);
-      if (st) byte[1] = bytestream2_get_byteu(&gb);
+      byte[0] = gb.getByteUnchecked();
+      if (st) byte[1] = gb.getByteUnchecked();
       for (int i = 4; i >= 0;
            i -= 4) { /* Pairwise samples LL RR (st) or LL LL (mono) */
         for (int channel = 0; channel < channels(); channel++) {
@@ -1849,7 +1849,7 @@ class DecoderADPCM_EA_MAXIS_XA : public ADPCMDecoder {
         }
       }
     }
-    bytestream2_seek(&gb, 0, SEEK_END);
+    gb.seek(0, SEEK_END);
     return AV_OK;
   }
 };
@@ -1865,12 +1865,12 @@ class DecoderADPCM_EA_XAS : public ADPCMDecoder {
       int coeff[2][4], shift[4];
       int16_t *s = samples_p[channel];
       for (int n = 0; n < 4; n++, s += 32) {
-        int val = sign_extend(bytestream2_get_le16u(&gb), 16);
+        int val = sign_extend(gb.getLe16Unchecked(), 16);
         for (int i = 0; i < 2; i++)
           coeff[i][n] = ea_adpcm_table[(val & 0x0F) + 4 * i];
         s[0] = val & ~0x0F;
 
-        val = sign_extend(bytestream2_get_le16u(&gb), 16);
+        val = sign_extend(gb.getLe16Unchecked(), 16);
         shift[n] = 20 - (val & 0x0F);
         s[1] = val & ~0x0F;
       }
@@ -1879,7 +1879,7 @@ class DecoderADPCM_EA_XAS : public ADPCMDecoder {
         s = &samples_p[channel][m];
         for (int n = 0; n < 4; n++, s += 32) {
           int level, pred;
-          int byte = bytestream2_get_byteu(&gb);
+          int byte = gb.getByteUnchecked();
 
           level = sign_extend(byte >> 4, 4) * (1 << shift[n]);
           pred = s[-1] * coeff[0][n] + s[-2] * coeff[1][n];
@@ -1904,8 +1904,8 @@ class DecoderADPCM_IMA_ACORN : public ADPCMDecoder {
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int channel = 0; channel < channels(); channel++) {
       ADPCMChannelStatus *cs = &c->status[channel];
-      cs->predictor = sign_extend(bytestream2_get_le16u(&gb), 16);
-      cs->step_index = bytestream2_get_le16u(&gb) & 0xFF;
+      cs->predictor = sign_extend(gb.getLe16Unchecked(), 16);
+      cs->step_index = gb.getLe16Unchecked() & 0xFF;
       if (cs->step_index > 88u) {
         av_log(avctx, AV_LOG_ERROR, "ERROR: step_index[%d] = %i\n", channel,
                cs->step_index);
@@ -1913,7 +1913,7 @@ class DecoderADPCM_IMA_ACORN : public ADPCMDecoder {
       }
     }
     for (int n = nb_samples >> (1 - st); n > 0; n--) {
-      int byte = bytestream2_get_byteu(&gb);
+      int byte = gb.getByteUnchecked();
       *samples++ = adpcm_ima_expand_nibble(&c->status[0], byte & 0x0F, 3);
       *samples++ = adpcm_ima_expand_nibble(&c->status[st], byte >> 4, 3);
     }
@@ -1940,9 +1940,9 @@ class DecoderADPCM_IMA_AMV : public ADPCMDecoder {
      * Some implementations have step_index as 16-bits, but others
      * only use the lower 8 and store garbage in the upper 8.
      */
-    c->status[0].predictor = sign_extend(bytestream2_get_le16u(&gb), 16);
-    c->status[0].step_index = bytestream2_get_byteu(&gb);
-    bytestream2_skipu(&gb, 5);
+    c->status[0].predictor = sign_extend(gb.getLe16Unchecked(), 16);
+    c->status[0].step_index = gb.getByteUnchecked();
+    gb.skipUnchecked(5);
     if (c->status[0].step_index > 88u) {
       av_log(avctx, AV_LOG_ERROR, "ERROR: step_index = %i\n",
              c->status[0].step_index);
@@ -1950,14 +1950,14 @@ class DecoderADPCM_IMA_AMV : public ADPCMDecoder {
     }
 
     for (int n = nb_samples >> 1; n > 0; n--) {
-      int v = bytestream2_get_byteu(&gb);
+      int v = gb.getByteUnchecked();
 
       *samples++ = adpcm_ima_expand_nibble(&c->status[0], v >> 4, 3);
       *samples++ = adpcm_ima_expand_nibble(&c->status[0], v & 0xf, 3);
     }
 
     if (nb_samples & 1) {
-      int v = bytestream2_get_byteu(&gb);
+      int v = gb.getByteUnchecked();
       *samples++ = adpcm_ima_expand_nibble(&c->status[0], v >> 4, 3);
 
       if (v & 0x0F) {
@@ -1979,9 +1979,9 @@ class DecoderADPCM_IMA_SMJPEG : public ADPCMDecoder {
   }
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int i = 0; i < channels(); i++) {
-      c->status[i].predictor = sign_extend(bytestream2_get_be16u(&gb), 16);
-      c->status[i].step_index = bytestream2_get_byteu(&gb);
-      bytestream2_skipu(&gb, 1);
+      c->status[i].predictor = sign_extend(gb.getBe16Unchecked(), 16);
+      c->status[i].step_index = gb.getByteUnchecked();
+      gb.skipUnchecked(1);
       if (c->status[i].step_index > 88u) {
         av_log(avctx, AV_LOG_ERROR, "ERROR: step_index = %i\n",
                c->status[i].step_index);
@@ -1990,7 +1990,7 @@ class DecoderADPCM_IMA_SMJPEG : public ADPCMDecoder {
     }
 
     for (int n = nb_samples >> (1 - st); n > 0; n--) {
-      int v = bytestream2_get_byteu(&gb);
+      int v = gb.getByteUnchecked();
 
       *samples++ = adpcm_ima_qt_expand_nibble(&c->status[0], v >> 4);
       *samples++ = adpcm_ima_qt_expand_nibble(&c->status[st], v & 0xf);
@@ -2028,7 +2028,7 @@ class DecoderADPCM_CT : public ADPCMDecoder {
 
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples >> (1 - st); n > 0; n--) {
-      int v = bytestream2_get_byteu(&gb);
+      int v = gb.getByteUnchecked();
       *samples++ = adpcm_ct_expand_nibble(&c->status[0], v >> 4);
       *samples++ = adpcm_ct_expand_nibble(&c->status[st], v & 0x0F);
     }
@@ -2044,35 +2044,35 @@ class DecoderADPCM_SWF : public ADPCMDecoder {
   }
   void adpcm_swf_decode(const uint8_t *buf, int buf_size, int16_t *samples) {
     ADPCMDecodeContext *c = (ADPCMDecodeContext *)avctx.priv_data;
-    GetBitContext gb;
+    BitReader gb;
     const int8_t *table;
     int channels = avctx.nb_channels;
     int k0, signmask, nb_bits, count;
     int size = buf_size * 8;
     int i;
 
-    init_get_bits(&gb, buf, size);
+    gb.init(buf, size);
 
     // read bits & initial values
-    nb_bits = get_bits(&gb, 2) + 2;
+    nb_bits = gb.read(2) + 2;
     table = swf_index_tables[nb_bits - 2];
     k0 = 1 << (nb_bits - 2);
     signmask = 1 << (nb_bits - 1);
 
-    while (get_bits_count(&gb) <= size - 22 * channels) {
+    while (gb.bitsCount() <= size - 22 * channels) {
       for (i = 0; i < channels; i++) {
-        *samples++ = c->status[i].predictor = get_sbits(&gb, 16);
-        c->status[i].step_index = get_bits(&gb, 6);
+        *samples++ = c->status[i].predictor = gb.readSigned(16);
+        c->status[i].step_index = gb.read(6);
       }
 
       for (count = 0;
-           get_bits_count(&gb) <= size - nb_bits * channels && count < 4095;
+           gb.bitsCount() <= size - nb_bits * channels && count < 4095;
            count++) {
         int i;
 
         for (i = 0; i < channels; i++) {
           // similar to IMA adpcm
-          int delta = get_bits(&gb, nb_bits);
+          int delta = gb.read(nb_bits);
           int step = ff_adpcm_step_table[c->status[i].step_index];
           int vpdiff = 0;  // vpdiff = (delta+0.5)*step/4
           int k = k0;
@@ -2101,7 +2101,7 @@ class DecoderADPCM_SWF : public ADPCMDecoder {
   }
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     adpcm_swf_decode(buf, buf_size, samples);
-    bytestream2_seek(&gb, 0, SEEK_END);
+    gb.seek(0, SEEK_END);
     return AV_OK;
   }
 };
@@ -2114,7 +2114,7 @@ class DecoderADPCM_YAMAHA : public ADPCMDecoder {
   }
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples >> (1 - st); n > 0; n--) {
-      int v = bytestream2_get_byteu(&gb);
+      int v = gb.getByteUnchecked();
       *samples++ = adpcm_yamaha_expand_nibble(&c->status[0], v & 0x0F);
       *samples++ = adpcm_yamaha_expand_nibble(&c->status[st], v >> 4);
     }
@@ -2132,7 +2132,7 @@ class DecoderADPCM_AICA : public ADPCMDecoder {
     for (int channel = 0; channel < channels(); channel++) {
       samples = samples_p[channel];
       for (int n = nb_samples >> 1; n > 0; n--) {
-        int v = bytestream2_get_byteu(&gb);
+        int v = gb.getByteUnchecked();
         *samples++ = adpcm_yamaha_expand_nibble(&c->status[channel], v & 0x0F);
         *samples++ = adpcm_yamaha_expand_nibble(&c->status[channel], v >> 4);
       }
@@ -2167,7 +2167,7 @@ class DecoderADPCM_AFC : public ADPCMDecoder {
         samples = samples_p[channel] + m * 16;
         /* Read in every sample for this channel.  */
         for (int i = 0; i < samples_per_block; i++) {
-          int byte = bytestream2_get_byteu(&gb);
+          int byte = gb.getByteUnchecked();
           int scale = 1 << (byte >> 4);
           int index = byte & 0xf;
           int factor1 = afc_coeffs[0][index];
@@ -2180,7 +2180,7 @@ class DecoderADPCM_AFC : public ADPCMDecoder {
             if (n & 1) {
               sampledat = sign_extend(byte, 4);
             } else {
-              byte = bytestream2_get_byteu(&gb);
+              byte = gb.getByteUnchecked();
               sampledat = sign_extend(byte >> 4, 4);
             }
 
@@ -2196,7 +2196,7 @@ class DecoderADPCM_AFC : public ADPCMDecoder {
         c->status[channel].sample2 = prev2;
       }
     }
-    bytestream2_seek(&gb, 0, SEEK_END);
+    gb.seek(0, SEEK_END);
     return AV_OK;
   }
 };
@@ -2214,9 +2214,9 @@ class DecoderADPCM_DTK : public ADPCMDecoder {
       /* Read in every sample for this channel.  */
       for (int i = 0; i < nb_samples / 28; i++) {
         int byte, header;
-        if (channel) bytestream2_skipu(&gb, 1);
-        header = bytestream2_get_byteu(&gb);
-        bytestream2_skipu(&gb, 3 - channel);
+        if (channel) gb.skipUnchecked(1);
+        header = gb.getByteUnchecked();
+        gb.skipUnchecked(3 - channel);
 
         /* Decode 28 samples.  */
         for (int n = 0; n < 28; n++) {
@@ -2240,7 +2240,7 @@ class DecoderADPCM_DTK : public ADPCMDecoder {
 
           prev = av_clip_intp2((prev + 0x20) >> 6, 21);
 
-          byte = bytestream2_get_byteu(&gb);
+          byte = gb.getByteUnchecked();
           if (!channel)
             sampledat = sign_extend(byte, 4);
           else
@@ -2253,7 +2253,7 @@ class DecoderADPCM_DTK : public ADPCMDecoder {
           c->status[channel].sample1 = sampledat;
         }
       }
-      if (!channel) bytestream2_seek(&gb, 0, SEEK_SET);
+      if (!channel) gb.seek(0, SEEK_SET);
     }
     return AV_OK;
   }
@@ -2279,12 +2279,12 @@ class DecoderADPCM_PSX : public ADPCMDecoder {
         for (int i = 0; i < nb_samples_per_block / 28; i++) {
           int filter, shift, flag, byte;
 
-          filter = bytestream2_get_byteu(&gb);
+          filter = gb.getByteUnchecked();
           shift = filter & 0xf;
           filter = filter >> 4;
           if (filter >= FF_ARRAY_ELEMS(xa_adpcm_table))
             return AVERROR_INVALIDDATA;
-          flag = bytestream2_get_byteu(&gb) & 0x7;
+          flag = gb.getByteUnchecked() & 0x7;
 
           /* Decode 28 samples.  */
           for (int n = 0; n < 28; n++) {
@@ -2293,7 +2293,7 @@ class DecoderADPCM_PSX : public ADPCMDecoder {
             if (n & 1) {
               scale = sign_extend(byte >> 4, 4);
             } else {
-              byte = bytestream2_get_byteu(&gb);
+              byte = gb.getByteUnchecked();
               scale = sign_extend(byte, 4);
             }
 
@@ -2366,11 +2366,11 @@ class DecoderADPCM_ARGO : public ADPCMDecoder {
         samples = samples_p[channel] + block * 32;
 
         /* Get the control byte and decode the samples, 2 at a time. */
-        control = bytestream2_get_byteu(&gb);
+        control = gb.getByteUnchecked();
         shift = (control >> 4) + 2;
 
         for (int n = 0; n < 16; n++) {
-          int sample = bytestream2_get_byteu(&gb);
+          int sample = gb.getByteUnchecked();
           *samples++ = ff_adpcm_argo_expand_nibble(cs, sample >> 4, shift,
                                                    control & 0x04);
           *samples++ = ff_adpcm_argo_expand_nibble(cs, sample >> 0, shift,
@@ -2415,7 +2415,7 @@ class DecoderADPCM_ZORK : public ADPCMDecoder {
   }
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = 0; n < nb_samples * channels(); n++) {
-      int v = bytestream2_get_byteu(&gb);
+      int v = gb.getByteUnchecked();
       *samples++ = adpcm_zork_expand_nibble(&c->status[n % channels()], v);
     }
     return AV_OK;
@@ -2431,7 +2431,7 @@ class DecoderADPCM_IMA_MTF : public ADPCMDecoder {
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     for (int n = nb_samples / 2; n > 0; n--) {
       for (int channel = 0; channel < channels(); channel++) {
-        int v = bytestream2_get_byteu(&gb);
+        int v = gb.getByteUnchecked();
         *samples++ = adpcm_ima_mtf_expand_nibble(&c->status[channel], v >> 4);
         samples[st] =
             adpcm_ima_mtf_expand_nibble(&c->status[channel], v & 0x0F);
@@ -2474,8 +2474,8 @@ class DecoderADPCM_SBPRO_X : public ADPCMDecoder {
   int decode_frame_impl(AVFrame *frame, int *got_frame_ptr, AVPacket *avpkt) {
     if (!c->status[0].step_index) {
       /* the first byte is a raw sample */
-      *samples++ = 128 * (bytestream2_get_byteu(&gb) - 0x80);
-      if (st) *samples++ = 128 * (bytestream2_get_byteu(&gb) - 0x80);
+      *samples++ = 128 * (gb.getByteUnchecked() - 0x80);
+      if (st) *samples++ = 128 * (gb.getByteUnchecked() - 0x80);
       c->status[0].step_index = 1;
       nb_samples--;
     }
@@ -2484,8 +2484,8 @@ class DecoderADPCM_SBPRO_X : public ADPCMDecoder {
        the packing, so output stops at exactly nb_samples per channel */
     const int need = nb_samples * channels();
     int produced = 0;
-    while (produced < need && bytestream2_get_bytes_left(&gb) > 0) {
-      int byte = bytestream2_get_byteu(&gb);
+    while (produced < need && gb.bytesLeft() > 0) {
+      int byte = gb.getByteUnchecked();
       int idx[4], nib[4], size[4], shift[4], count;
       if (avctx.codec_id == AV_CODEC_ID_ADPCM_SBPRO_4) {
         count = 2;
@@ -2540,23 +2540,23 @@ class DecoderADPCM_THP : public ADPCMDecoder {
 
 #define THP_GET16(g)                                     \
   sign_extend(avctx.codec_id == AV_CODEC_ID_ADPCM_THP_LE \
-                  ? bytestream2_get_le16u(&(g))          \
-                  : bytestream2_get_be16u(&(g)),         \
+                  ? g.getLe16Unchecked()          \
+                  : g.getBe16Unchecked(),         \
               16)
 
     if (avctx.extradata) {
-      GetByteContext tb;
+      ByteReader tb;
       if (avctx.extradata_size < 32 * channels()) {
         av_log(avctx, AV_LOG_ERROR, "Missing coeff table\n");
         return AVERROR_INVALIDDATA;
       }
 
-      bytestream2_init(&tb, avctx.extradata, avctx.extradata_size);
+      tb.init(avctx.extradata, avctx.extradata_size);
       for (int i = 0; i < channels(); i++)
         for (int n = 0; n < 16; n++) table[i][n] = THP_GET16(tb);
     } else {
       // table (32 bytes/ch) + initial state (4 bytes/ch) must be present
-      if (bytestream2_get_bytes_left(&gb) < 36 * channels()) {
+      if (gb.bytesLeft() < 36 * channels()) {
         av_log(avctx, AV_LOG_ERROR, "THP packet too short for header\n");
         return AVERROR_INVALIDDATA;
       }
@@ -2571,7 +2571,7 @@ class DecoderADPCM_THP : public ADPCMDecoder {
         }
         c->has_status = 1;
       } else {
-        bytestream2_skip(&gb, channels() * 4);
+        gb.skip(channels() * 4);
       }
     }
 
@@ -2580,7 +2580,7 @@ class DecoderADPCM_THP : public ADPCMDecoder {
 
       /* Read in every sample for this channel.  */
       for (int i = 0; i < (nb_samples + 13) / 14; i++) {
-        int byte = bytestream2_get_byteu(&gb);
+        int byte = gb.getByteUnchecked();
         int index = (byte >> 4) & 7;
         unsigned int exp = byte & 0x0F;
         int64_t factor1 = table[ch][index * 2];
@@ -2593,7 +2593,7 @@ class DecoderADPCM_THP : public ADPCMDecoder {
           if (n & 1) {
             sampledat = sign_extend(byte, 4);
           } else {
-            byte = bytestream2_get_byteu(&gb);
+            byte = gb.getByteUnchecked();
             sampledat = sign_extend(byte >> 4, 4);
           }
 
@@ -2640,31 +2640,31 @@ class DecoderADPCM_EA_RX : public ADPCMDecoder {
 
     for (unsigned channel = 0; channel < channels(); channel++)
       offsets[channel] =
-          (big_endian ? bytestream2_get_be32(&gb) : bytestream2_get_le32(&gb)) +
+          (big_endian ? gb.getBe32() : gb.getLe32()) +
           (channels() + 1) * 4;
 
     for (unsigned channel = 0; channel < channels(); channel++) {
       int count1;
 
-      bytestream2_seek(&gb, offsets[channel], SEEK_SET);
+      gb.seek(offsets[channel], SEEK_SET);
       samplesC = samples_p[channel];
 
       if (avctx.codec_id == AV_CODEC_ID_ADPCM_EA_R1) {
-        current_sample = sign_extend(bytestream2_get_le16(&gb), 16);
-        previous_sample = sign_extend(bytestream2_get_le16(&gb), 16);
+        current_sample = sign_extend(gb.getLe16(), 16);
+        previous_sample = sign_extend(gb.getLe16(), 16);
       } else {
         current_sample = c->status[channel].predictor;
         previous_sample = c->status[channel].prev_sample;
       }
 
       for (count1 = 0; count1 < nb_samples / 28; count1++) {
-        int byte = bytestream2_get_byte(&gb);
+        int byte = gb.getByte();
         if (byte == 0xEE) { /* only seen in R2 and R3 */
-          current_sample = sign_extend(bytestream2_get_be16(&gb), 16);
-          previous_sample = sign_extend(bytestream2_get_be16(&gb), 16);
+          current_sample = sign_extend(gb.getBe16(), 16);
+          previous_sample = sign_extend(gb.getBe16(), 16);
 
           for (int count2 = 0; count2 < 28; count2++)
-            *samplesC++ = sign_extend(bytestream2_get_be16(&gb), 16);
+            *samplesC++ = sign_extend(gb.getBe16(), 16);
         } else {
           coeff1 = ea_adpcm_table[byte >> 4];
           coeff2 = ea_adpcm_table[(byte >> 4) + 4];
@@ -2674,7 +2674,7 @@ class DecoderADPCM_EA_RX : public ADPCMDecoder {
             if (count2 & 1)
               next_sample = (unsigned)sign_extend(byte, 4) << shift;
             else {
-              byte = bytestream2_get_byte(&gb);
+              byte = gb.getByte();
               next_sample = (unsigned)sign_extend(byte >> 4, 4) << shift;
             }
 
@@ -2702,7 +2702,7 @@ class DecoderADPCM_EA_RX : public ADPCMDecoder {
     }
 
     frame->nb_samples = count * 28;
-    bytestream2_seek(&gb, 0, SEEK_END);
+    gb.seek(0, SEEK_END);
     return AV_OK;
   }
 };

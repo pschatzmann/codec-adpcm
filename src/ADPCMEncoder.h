@@ -1,7 +1,8 @@
 #pragma once
 #include "ADPCM.h"
 #include "ADPCMCodec.h"
-#include "adpcm-ffmpeg/put_bits.h"
+#include "adpcm/BitWriter.h"
+#include "adpcm/ByteWriter.h"
 
 
 namespace adpcm_ffmpeg {
@@ -13,7 +14,7 @@ namespace adpcm_ffmpeg {
  */
 /**
  * Writes 4 bit values most significant nibble first, which is the byte layout
- * the decoders read. PutBitContext writes little-endian, so it cannot be used
+ * the decoders read. BitWriter writes little-endian, so it cannot be used
  * for these formats.
  */
 struct NibbleWriter {
@@ -228,10 +229,14 @@ class ADPCMEncoder : public ADPCMCodec {
 
       frontier = 1 << avctx.trellis;
       max_paths = frontier * FREEZE_INTERVAL;
-      if (!FF_ALLOC_TYPED_ARRAY(TrellisPath *, s->paths, max_paths) ||
-          !FF_ALLOC_TYPED_ARRAY(TrellisNode *, s->node_buf, 2 * frontier) ||
-          !FF_ALLOC_TYPED_ARRAY(TrellisNode **, s->nodep_buf, 2 * frontier) ||
-          !FF_ALLOC_TYPED_ARRAY(uint8_t *, s->trellis_hash, 65536))
+      freeArray(s->paths);
+      freeArray(s->node_buf);
+      freeArray(s->nodep_buf);
+      freeArray(s->trellis_hash);
+      if (!allocArray(s->paths, max_paths) ||
+          !allocArray(s->node_buf, 2 * frontier) ||
+          !allocArray(s->nodep_buf, 2 * frontier) ||
+          !allocArray(s->trellis_hash, 65536))
         return AVERROR(AVERROR_MEMORY);
     }
 
@@ -242,12 +247,12 @@ class ADPCMEncoder : public ADPCMCodec {
 
   int adpcm_encode_close() {
     ADPCMEncodeContext *s = (ADPCMEncodeContext *)avctx.priv_data;
-    av_freep(&s->paths);
-    av_freep(&s->node_buf);
-    av_freep(&s->nodep_buf);
-    av_freep(&s->trellis_hash);
+    freeArray(s->paths);
+    freeArray(s->node_buf);
+    freeArray(s->nodep_buf);
+    freeArray(s->trellis_hash);
     // extradata is allocated by some encoders' init (e.g. MS, APM)
-    av_freep(&avctx.extradata);
+    freeArray(avctx.extradata);
     avctx.extradata_size = 0;
 
     return 0;
@@ -621,7 +626,7 @@ class EncoderADPCM_IMA_WAV : public ADPCMEncoderTrellis {
       status->prev_sample = samples_p[ch][0];
       /* status->step_index = 0;
          XXX: not sure how to init the state machine */
-      bytestream_put_le16(&dst, status->prev_sample);
+      ByteWriter(dst).putLe16(status->prev_sample);
       *dst++ = status->step_index;
       *dst++ = 0; /* unknown */
     }
@@ -629,7 +634,7 @@ class EncoderADPCM_IMA_WAV : public ADPCMEncoderTrellis {
     /* stereo: 4 bytes (8 samples) for left, 4 bytes for right */
     if (avctx.trellis > 0) {
       uint8_t *buf;
-      if (!FF_ALLOC_TYPED_ARRAY(uint8_t *, buf, channels() *blocks * 8))
+      if (!allocArray(buf, channels() * blocks * 8))
         return AVERROR(AVERROR_MEMORY);
       for (int ch = 0; ch < channels(); ch++) {
         adpcm_compress_trellis(&samples_p[ch][1], buf + ch * blocks * 8,
@@ -641,7 +646,7 @@ class EncoderADPCM_IMA_WAV : public ADPCMEncoderTrellis {
           for (int j = 0; j < 8; j += 2) *dst++ = buf1[j] | (buf1[j + 1] << 4);
         }
       }
-      av_free(buf);
+      delete[] buf;
     } else {
       for (int i = 0; i < blocks; i++) {
         for (int ch = 0; ch < channels(); ch++) {
@@ -805,15 +810,15 @@ class EncoderADPCM_MS : public ADPCMEncoderTrellis {
     avctx.bits_per_coded_sample = 4;
     avctx.block_align = s->block_size;
     if (!(avctx.extradata =
-              (uint8_t *)av_malloc(32 + AV_INPUT_BUFFER_PADDING_SIZE)))
+              new uint8_t[32 + AV_INPUT_BUFFER_PADDING_SIZE]))
       return AVERROR(AVERROR_MEMORY);
     avctx.extradata_size = 32;
     extradata = avctx.extradata;
-    bytestream_put_le16(&extradata, avctx.frame_size);
-    bytestream_put_le16(&extradata, 7); /* wNumCoef */
+    ByteWriter(extradata).putLe16(avctx.frame_size);
+    ByteWriter(extradata).putLe16(7); /* wNumCoef */
     for (int i = 0; i < 7; i++) {
-      bytestream_put_le16(&extradata, ff_adpcm_AdaptCoeff1[i] * 4);
-      bytestream_put_le16(&extradata, ff_adpcm_AdaptCoeff2[i] * 4);
+      ByteWriter(extradata).putLe16(ff_adpcm_AdaptCoeff1[i] * 4);
+      ByteWriter(extradata).putLe16(ff_adpcm_AdaptCoeff2[i] * 4);
     }
     return AV_OK;
   }
@@ -855,21 +860,21 @@ class EncoderADPCM_MS : public ADPCMEncoderTrellis {
     }
     for (int i = 0; i < channels(); i++) {
       if (c->status[i].idelta < 16) c->status[i].idelta = 16;
-      bytestream_put_le16(&dst, c->status[i].idelta);
+      ByteWriter(dst).putLe16(c->status[i].idelta);
     }
     for (int i = 0; i < channels(); i++) c->status[i].sample2 = *samples++;
     for (int i = 0; i < channels(); i++) {
       c->status[i].sample1 = *samples++;
-      bytestream_put_le16(&dst, c->status[i].sample1);
+      ByteWriter(dst).putLe16(c->status[i].sample1);
     }
     for (int i = 0; i < channels(); i++)
-      bytestream_put_le16(&dst, c->status[i].sample2);
+      ByteWriter(dst).putLe16(c->status[i].sample2);
 
     if (avctx.trellis > 0) {
       // samples per channel in this block: each byte holds two nibbles, and
       // the 7 bytes per channel of header were already written
       const int n = (avctx.block_align - 7 * channels()) * 2 / channels();
-      uint8_t *buf = (uint8_t *)av_malloc(2 * n);
+      uint8_t *buf = new uint8_t[2 * n];
       if (!buf) return AVERROR(AVERROR_MEMORY);
       if (channels() == 1) {
         adpcm_compress_trellis(samples, buf, &c->status[0], n, channels());
@@ -880,7 +885,7 @@ class EncoderADPCM_MS : public ADPCMEncoderTrellis {
                                channels());
         for (int i = 0; i < n; i++) *dst++ = (buf[i] << 4) | buf[n + i];
       }
-      av_free(buf);
+      delete[] buf;
     } else {
       for (int i = 7 * channels(); i < avctx.block_align; i++) {
         int nibble;
@@ -916,21 +921,20 @@ class EncoderADPCM_SWF : public ADPCMEncoderTrellis {
   int adpcm_encode_frame_impl(AVPacket *avpkt, const AVFrame *frame,
                               int *got_packet_ptr) {
     const int n = frame->nb_samples - 1;
-    PutBitContext pb;
-    init_put_bits(&pb, dst, pkt_size);
+    BitWriter pb(dst, pkt_size);
 
     /* NB: This is safe as we don't have AV_CODEC_CAP_SMALL_LAST_FRAME. */
     av_assert(n == 4095);
 
     // store AdpcmCodeSize
-    put_bits(&pb, 2, 2);  // set 4-bit flash adpcm format
+    pb.put(2, 2);  // set 4-bit flash adpcm format
 
     // init the encoder state
     for (int i = 0; i < channels(); i++) {
       // clip step so it fits 6 bits
       c->status[i].step_index = av_clip_uintp2(c->status[i].step_index, 6);
-      put_sbits(&pb, 16, samples[i]);
-      put_bits(&pb, 6, c->status[i].step_index);
+      pb.putSigned(16, samples[i]);
+      pb.put(6, c->status[i].step_index);
       c->status[i].prev_sample = samples[i];
     }
 
@@ -942,21 +946,17 @@ class EncoderADPCM_SWF : public ADPCMEncoderTrellis {
         adpcm_compress_trellis(samples + channels() + 1, buf + n, &c->status[1],
                                n, channels());
       for (int i = 0; i < n; i++) {
-        put_bits(&pb, 4, buf[i]);
-        if (channels() == 2) put_bits(&pb, 4, buf[n + i]);
+        pb.put(4, buf[i]);
+        if (channels() == 2) pb.put(4, buf[n + i]);
       }
     } else {
       for (int i = 1; i < frame->nb_samples; i++) {
-        put_bits(
-            &pb, 4,
-            adpcm_ima_compress_sample(&c->status[0], samples[channels() * i]));
+        pb.put(4, adpcm_ima_compress_sample(&c->status[0], samples[channels() * i]));
         if (channels() == 2)
-          put_bits(
-              &pb, 4,
-              adpcm_ima_compress_sample(&c->status[1], samples[2 * i + 1]));
+          pb.put(4, adpcm_ima_compress_sample(&c->status[1], samples[2 * i + 1]));
       }
     }
-    flush_put_bits(&pb);
+    pb.flush();
     return AV_OK;
   }
 };
@@ -977,7 +977,7 @@ class EncoderADPCM_YAMAHA : public ADPCMEncoderTrellis {
                               int *got_packet_ptr) {
     int n = frame->nb_samples / 2;
     if (avctx.trellis > 0) {
-      uint8_t *buf = (uint8_t *)av_malloc(2 * n * 2);
+      uint8_t *buf = new uint8_t[2 * n * 2];
       if (!buf) return AVERROR(AVERROR_MEMORY);
       n *= 2;
       if (channels() == 1) {
@@ -989,7 +989,7 @@ class EncoderADPCM_YAMAHA : public ADPCMEncoderTrellis {
                                channels());
         for (int i = 0; i < n; i++) *dst++ = buf[i] | (buf[n + i] << 4);
       }
-      av_free(buf);
+      delete[] buf;
     } else
       for (n *= channels(); n > 0; n--) {
         int nibble;
@@ -1012,7 +1012,7 @@ class EncoderADPCM_IMA_APM : public ADPCMEncoder {
     avctx.block_align = s->block_size;
 
     if (!(avctx.extradata =
-              (uint8_t *)av_mallocz(28 + AV_INPUT_BUFFER_PADDING_SIZE)))
+              new uint8_t[28 + AV_INPUT_BUFFER_PADDING_SIZE]()))
       return AVERROR(AVERROR_MEMORY);
     avctx.extradata_size = 28;
     return AV_OK;
@@ -1065,34 +1065,34 @@ class EncoderADPCM_IMA_AMV : public ADPCMEncoderTrellis {
     av_assert(channels() == 1);
 
     c->status[0].prev_sample = *samples;
-    bytestream_put_le16(&dst, c->status[0].prev_sample);
-    bytestream_put_byte(&dst, c->status[0].step_index);
-    bytestream_put_byte(&dst, 0);
-    bytestream_put_le32(&dst, avctx.frame_size);
+    ByteWriter(dst).putLe16(c->status[0].prev_sample);
+    ByteWriter(dst).putByte(c->status[0].step_index);
+    ByteWriter(dst).putByte(0);
+    ByteWriter(dst).putLe32(avctx.frame_size);
 
     if (avctx.trellis > 0) {
       const int n = frame->nb_samples >> 1;
-      uint8_t *buf = (uint8_t *)av_malloc(2 * n);
+      uint8_t *buf = new uint8_t[2 * n];
 
       if (!buf) return AVERROR(AVERROR_MEMORY);
 
       adpcm_compress_trellis(samples, buf, &c->status[0], 2 * n, channels());
       for (int i = 0; i < n; i++)
-        bytestream_put_byte(&dst, (buf[2 * i] << 4) | buf[2 * i + 1]);
+        ByteWriter(dst).putByte((buf[2 * i] << 4) | buf[2 * i + 1]);
 
       samples += 2 * n;
-      av_free(buf);
+      delete[] buf;
     } else
       for (int n = frame->nb_samples >> 1; n > 0; n--) {
         int nibble;
         nibble = adpcm_ima_compress_sample(&c->status[0], *samples++) << 4;
         nibble |= adpcm_ima_compress_sample(&c->status[0], *samples++) & 0x0F;
-        bytestream_put_byte(&dst, nibble);
+        ByteWriter(dst).putByte(nibble);
       }
 
     if (avctx.frame_size & 1) {
       int nibble = adpcm_ima_compress_sample(&c->status[0], *samples++) << 4;
-      bytestream_put_byte(&dst, nibble);
+      ByteWriter(dst).putByte(nibble);
     }
     return AV_OK;
   }
@@ -3494,8 +3494,8 @@ class EncoderADPCM_IMA_DK3 : public ADPCMEncoder {
 
     // header: 10 unused bytes, predictors and step indices
     out = dst + 10;
-    bytestream_put_le16(&out, sum0);
-    bytestream_put_le16(&out, diff0);
+    ByteWriter(out).putLe16(sum0);
+    ByteWriter(out).putLe16(diff0);
     *out++ = 0;
     *out++ = 0;
 

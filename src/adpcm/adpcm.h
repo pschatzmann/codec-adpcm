@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <limits.h>
+#include <new>
 #include "config-adpcm.h"
 
 // define some qulifiers used by the code base
@@ -13,7 +14,6 @@
 #define av_assert(X) assert(X)
 
 #define FFABS(a) ((a) >= 0 ? (a) : (-(a)))
-#define FFSIGN(a) ((a) > 0 ? 1 : -1)
 #define FFMAX(a, b) ((a) > (b) ? (a) : (b))
 #define FFMIN(a, b) ((a) > (b) ? (b) : (a))
 #define FFSWAP(type, a, b) \
@@ -29,11 +29,9 @@
 // Some define used by logging
 #define AV_LOG_ERROR 16
 #define AV_LOG_WARNING 24
-#define AV_LOG_INFO 32
 
 #define av_log(A, B, ...) printf(__VA_ARGS__);
 
-#define FF_ALLOC_TYPED_ARRAY(T, p, nelem) (p = (T) av_malloc_array(nelem, sizeof(*p)))
 #define FF_ARRAY_ELEMS(a) (sizeof(a) / sizeof((a)[0]))
 
 #define AV_NUM_DATA_POINTERS 8
@@ -53,9 +51,7 @@ enum AVCodecID {
   AV_CODEC_ID_ADPCM_MS,                ///< MS
   AV_CODEC_ID_ADPCM_4XM,               ///< 4XM
   AV_CODEC_ID_ADPCM_XA,                ///< XA
-  AV_CODEC_ID_ADPCM_ADX,               ///< ADX
   AV_CODEC_ID_ADPCM_EA,                ///< EA
-  AV_CODEC_ID_ADPCM_G726,              ///< G726
   AV_CODEC_ID_ADPCM_CT,                ///< CT
   AV_CODEC_ID_ADPCM_SWF,               ///< SWF
   AV_CODEC_ID_ADPCM_YAMAHA,            ///< YAHAMA
@@ -74,12 +70,10 @@ enum AVCodecID {
   AV_CODEC_ID_ADPCM_IMA_ISS,           ///< ISS
   AV_CODEC_ID_ADPCM_G722,              ///< G722
   AV_CODEC_ID_ADPCM_IMA_APC,           ///< APC
-  AV_CODEC_ID_ADPCM_VIMA,              ///< VIMA
   AV_CODEC_ID_ADPCM_AFC,               ///< AFC
   AV_CODEC_ID_ADPCM_IMA_OKI,           ///< OKI
   AV_CODEC_ID_ADPCM_DTK,               ///< DTK
   AV_CODEC_ID_ADPCM_IMA_RAD,           ///< IMA_RAD
-  AV_CODEC_ID_ADPCM_G726LE,            ///< G726
   AV_CODEC_ID_ADPCM_THP_LE,            ///< THP_LE
   AV_CODEC_ID_ADPCM_PSX,               ///< PSX
   AV_CODEC_ID_ADPCM_AICA,              ///< AICA
@@ -109,26 +103,11 @@ enum av_errors {
 };
 
 
-enum AVChannelLayout {
-  AV_CHANNEL_LAYOUT_MONO,    ///< mono: 1 channel
-  AV_CHANNEL_LAYOUT_STEREO,  ///< stereo: 2 channels
-};
 
 enum AVSampleFormat {
-  AV_SAMPLE_FMT_NONE = -1,
-  AV_SAMPLE_FMT_U8,   ///< unsigned 8 bits
   AV_SAMPLE_FMT_S16,  ///< signed 16 bits
-  AV_SAMPLE_FMT_S32,  ///< signed 32 bits
-  AV_SAMPLE_FMT_FLT,  ///< float
-  AV_SAMPLE_FMT_DBL,  ///< double
 
-  AV_SAMPLE_FMT_U8P,   ///< unsigned 8 bits, planar
   AV_SAMPLE_FMT_S16P,  ///< signed 16 bits, planar
-  AV_SAMPLE_FMT_S32P,  ///< signed 32 bits, planar
-  AV_SAMPLE_FMT_FLTP,  ///< float, planar
-  AV_SAMPLE_FMT_DBLP,  ///< double, planar
-  AV_SAMPLE_FMT_S64,   ///< signed 64 bits
-  AV_SAMPLE_FMT_S64P,  ///< signed 64 bits, planar
 
   AV_SAMPLE_FMT_NB  ///< Number of sample formats. DO NOT USE if linking
                     ///< dynamically
@@ -964,7 +943,7 @@ static const int8_t mtf_index_table[16] = {
 
 /* end of tables */
 
-av_always_inline av_const int av_clip(int a, int amin, int amax) {
+inline int av_clip(int a, int amin, int amax) {
   // #if defined(HAVE_AV_CONFIG_H) && defined(ASSERT_LEVEL) && ASSERT_LEVEL >=
   // 2
   assert(amin <= amax);
@@ -977,73 +956,29 @@ av_always_inline av_const int av_clip(int a, int amin, int amax) {
     return a;
 }
 
-void *av_malloc(size_t size) { return malloc(size); }
-
-void av_free(void *ptr) {
-#if HAVE_ALIGNED_MALLOC
-  _aligned_free(ptr);
-#else
-  free(ptr);
-#endif
+/// Allocates n elements of T with new[] (uninitialized, like av_malloc_array).
+/// The caller owns ptr and must free an earlier array with freeArray() first.
+/// Returns false if the allocation failed; ptr is then nullptr.
+template <typename T>
+inline bool allocArray(T *&ptr, size_t n) {
+  ptr = new T[n];
+  return ptr != nullptr;
 }
 
-void av_freep(void *arg) {
-  void *val;
-
-  memcpy(&val, arg, sizeof(val));
-  static void *const temp = NULL;
-  memcpy(arg, &temp, sizeof(val));
-  av_free(val);
+/// Deletes an array allocated with allocArray() and clears the pointer.
+template <typename T>
+inline void freeArray(T *&ptr) {
+  delete[] ptr;
+  ptr = nullptr;
 }
 
-void *av_mallocz(size_t size) {
-  void *ptr = av_malloc(size);
-  if (ptr) memset(ptr, 0, size);
-  return ptr;
-}
-
-int size_mult(size_t a, size_t b, size_t *r) {
-  size_t t;
-
-  t = a * b;
-  /* Hack inspired from glibc: don't try the division if nelem and elsize
-   * are both less than sqrt(SIZE_MAX). */
-  if ((a | b) >= ((size_t)1 << (sizeof(size_t) * 4)) && a && t / a != b)
-    return AVERROR(AVERROR_INVALID);
-  *r = t;
-  return 0;
-}
-
-void *av_calloc(size_t nmemb, size_t size) {
-  size_t result;
-  if (size_mult(nmemb, size, &result) < 0) return NULL;
-  return av_mallocz(result);
-}
-
-void *av_malloc_array(size_t nmemb, size_t size) {
-  size_t result;
-  if (size_mult(nmemb, size, &result) < 0) return NULL;
-  return av_malloc(result);
-}
-
-/**
- * Clip a signed integer value into the 0-65535 range.
- * @param a value to clip
- * @return clipped value
- */
-av_always_inline av_const uint16_t av_clip_uint16(int a) {
-  if (a & (~0xFFFF))
-    return (~a) >> 31;
-  else
-    return a;
-}
 
 /**
  * Clip a signed integer value into the -32768,32767 range.
  * @param a value to clip
  * @return clipped value
  */
-av_always_inline av_const int16_t av_clip_int16(int a) {
+inline int16_t av_clip_int16(int a) {
   if ((a + 0x8000U) & ~0xFFFF)
     return (a >> 31) ^ 0x7FFF;
   else
@@ -1056,7 +991,7 @@ av_always_inline av_const int16_t av_clip_int16(int a) {
  * @param  p bit position to clip at
  * @return clipped value
  */
-av_always_inline av_const int av_clip_intp2(int a, int p) {
+inline int av_clip_intp2(int a, int p) {
   if (((unsigned)a + (1 << p)) & ~((2 << p) - 1))
     return (a >> 31) ^ ((1 << p) - 1);
   else
@@ -1069,7 +1004,7 @@ av_always_inline av_const int av_clip_intp2(int a, int p) {
  * @param  p bit position to clip at
  * @return clipped value
  */
-av_always_inline av_const unsigned av_clip_uintp2(int a, int p) {
+inline unsigned av_clip_uintp2(int a, int p) {
   if (a & ~((1 << p) - 1))
     return (~a) >> 31 & ((1 << p) - 1);
   else
@@ -1083,12 +1018,12 @@ av_always_inline av_const unsigned av_clip_uintp2(int a, int p) {
  * @param  p bit position to clip at
  * @return clipped value
  */
-av_always_inline av_const unsigned av_mod_uintp2(unsigned a, unsigned p) {
+inline unsigned av_mod_uintp2(unsigned a, unsigned p) {
   return a & ((1U << p) - 1);
 }
 
 #ifndef sign_extend
-inline av_const int sign_extend(int val, unsigned bits) {
+inline int sign_extend(int val, unsigned bits) {
   unsigned shift = 8 * sizeof(int) - bits;
   union {
     unsigned u;
@@ -1098,26 +1033,7 @@ inline av_const int sign_extend(int val, unsigned bits) {
 }
 #endif
 
-#ifndef sign_extend64
-inline av_const int64_t sign_extend64(int64_t val, unsigned bits) {
-  unsigned shift = 8 * sizeof(int64_t) - bits;
-  union {
-    uint64_t u;
-    int64_t s;
-  } v = {(uint64_t)val << shift};
-  return v.s >> shift;
-}
-#endif
 
-#ifndef zero_extend
-inline av_const unsigned zero_extend(unsigned val, unsigned bits) {
-  return (val << ((8 * sizeof(int)) - bits)) >> ((8 * sizeof(int)) - bits);
-}
-#endif
 
-inline uint32_t NEG_USR32(uint32_t a, int8_t s) {
-  __asm__("shrl %1, %0\n\t" : "+r"(a) : "ic"((uint8_t)(-s)));
-  return a;
-}
 
 }
