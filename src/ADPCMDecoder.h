@@ -146,7 +146,7 @@ class ADPCMDecoder : public ADPCMCodec {
     return frame;
   }
 
-  virtual ADPCMVector<AVSampleFormat> get_sample_format() {
+  virtual ADPCMVector<AVSampleFormat> getSampleFormat() {
     return sample_formats;
   }
 

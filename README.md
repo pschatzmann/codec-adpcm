@@ -40,7 +40,7 @@ The encoders that inherit from `ADPCMEncoderTrellis` (IMA_WAV, IMA_QT, IMA_AMV, 
 #include "ADPCM.h"
 
 EncoderADPCM_IMA_WAV encoder;
-encoder.set_trellis(true);   // enables with value 1 (2 candidates)
+encoder.setTrellis(true);   // enables with value 1 (2 candidates)
 ```
 
 Without trellis (the default), encoding is faster but produces slightly more distortion. For real-time encoding on microcontrollers, you would typically leave trellis off. For offline or quality-critical encoding, set it to 2-4.

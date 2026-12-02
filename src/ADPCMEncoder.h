@@ -91,7 +91,7 @@ class ADPCMEncoder : public ADPCMCodec {
   }
 
 
-  virtual bool is_trellis() { return false; }
+  virtual bool isTrellis() { return false; }
 
   int blockAlign() { return avctx.block_align;}
 
@@ -385,8 +385,10 @@ class ADPCMEncoder : public ADPCMCodec {
 
 class ADPCMEncoderTrellis : public ADPCMEncoder {
  public:
-  bool is_trellis() { return avctx.trellis; }
-  void set_trellis(bool flag) { avctx.trellis = flag;}
+  bool isTrellis() { return avctx.trellis; }
+  void setTrellis(bool flag) { avctx.trellis = flag;}
+ protected:
+
   void store_node(int STEP_INDEX, int cur_nibble) {
     int d;
     uint32_t ssd;
@@ -581,7 +583,6 @@ class ADPCMEncoderTrellis : public ADPCMEncoder {
     c->idelta = nodes[0]->step;
   }
 
- protected:
   int frontier;
   int version;
   TrellisPath *paths, *p;
