@@ -95,7 +95,7 @@ Trellis Encoding</h1>
 <div class="fragment"><div class="line"><span class="preprocessor">#include &quot;ADPCM.h&quot;</span></div>
 <div class="line"> </div>
 <div class="line">EncoderADPCM_IMA_WAV encoder;</div>
-<div class="line">encoder.set_trellis(<span class="keyword">true</span>);   <span class="comment">// enables with value 1 (2 candidates)</span></div>
+<div class="line">encoder.setTrellis(<span class="keyword">true</span>);   <span class="comment">// enables with value 1 (2 candidates)</span></div>
 </div><!-- fragment --><p>Without trellis (the default), encoding is faster but produces slightly more distortion. For real-time encoding on microcontrollers, you would typically leave trellis off. For offline or quality-critical encoding, set it to 2-4.</p>
 <h1><a class="anchor" id="autotoc_md4"></a>
 Examples</h1>
