@@ -14,8 +14,8 @@ namespace adpcm_ffmpeg {
  */
 /**
  * Writes 4 bit values most significant nibble first, which is the byte layout
- * the decoders read. BitWriter writes little-endian, so it cannot be used
- * for these formats.
+ * the decoders read. BitWriter writes little-endian bits by default, so these
+ * formats use this writer instead.
  */
 struct NibbleWriter {
   uint8_t *out;
@@ -922,6 +922,7 @@ class EncoderADPCM_SWF : public ADPCMEncoderTrellis {
                               int *got_packet_ptr) {
     const int n = frame->nb_samples - 1;
     BitWriter pb(dst, pkt_size);
+    pb.setMsbFirst(true);  // SWF bit fields are most significant bit first
 
     /* NB: This is safe as we don't have AV_CODEC_CAP_SMALL_LAST_FRAME. */
     av_assert(n == 4095);

@@ -46,6 +46,9 @@ class ADPCMDecoder : public ADPCMCodec {
     // determine frame size
     int rc = adpcm_decode_init();
     if (rc != 0) return false;
+    // set the decoder state to the codec's initial values (e.g. the CT step
+    // size or the extradata predictors); libavcodec does this during init
+    adpcm_flush();
 
     // if frame size has not been defined, get it from encoder
     int frame_size = frameSize();
@@ -579,9 +582,9 @@ class ADPCMDecoder : public ADPCMCodec {
       }
       case AV_CODEC_ID_ADPCM_SWF: {
         int buf_bits = buf_size * 8 - 2;
-        // the bitstream is little-endian (see BITSTREAM_READER_LE), so the
-        // 2-bit format field is the low bits of the first byte
-        int nbits = (gb.getByte() & 3) + 2;
+        // SWF bit fields are most significant bit first, so the 2-bit format
+        // field is the high bits of the first byte
+        int nbits = ((buf[0] >> 6) & 3) + 2;
         int block_hdr_size = 22 * ch;
         int block_size = block_hdr_size + nbits * ch * 4095;
         int nblocks = buf_bits / block_size;
@@ -2052,6 +2055,7 @@ class DecoderADPCM_SWF : public ADPCMDecoder {
     int i;
 
     gb.init(buf, size);
+    gb.setMsbFirst(true);  // SWF bit fields are most significant bit first
 
     // read bits & initial values
     nb_bits = gb.read(2) + 2;

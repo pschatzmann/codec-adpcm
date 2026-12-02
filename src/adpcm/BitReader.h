@@ -1,5 +1,6 @@
 /*
- * Bit reader (little endian bit order)
+ * Bit reader (little endian bit order by default, or most significant bit
+ * first with setMsbFirst)
  * Adapted from the FFmpeg get_bits functions:
  * Copyright (c) 2000, 2001 Fabrice Bellard
  *
@@ -20,15 +21,20 @@
 namespace adpcm_ffmpeg {
 
 /**
- * @brief Reads bits from a buffer. Bits are taken from the least significant
- * bit of each byte first, the first bit read is the lowest bit of the value.
- * Bits past the end of the buffer read as zero.
+ * @brief Reads bits from a buffer. By default bits are taken from the least
+ * significant bit of each byte first, and the first bit read is the lowest bit
+ * of the value. With setMsbFirst(true) bits are taken from the most significant
+ * bit of each byte first, and the first bit read is the highest bit of the
+ * value. Bits past the end of the buffer read as zero.
  */
 class BitReader {
  public:
   BitReader() = default;
 
   BitReader(const uint8_t *buffer, int bit_size) { init(buffer, bit_size); }
+
+  /// Selects the bit order used by read() and readSigned()
+  void setMsbFirst(bool msb) { msb_ = msb; }
 
   /// Initializes the reader for bit_size bits; returns AVERROR_INVALIDDATA if
   /// the size is invalid
@@ -63,7 +69,11 @@ class BitReader {
     av_assert(n >= 0 && n <= 32);
     uint32_t v = 0;
     for (int k = 0; k < n; k++) {
-      v |= (uint32_t)bit(pos_) << k;
+      const uint32_t b = (uint32_t)bit(pos_);
+      if (msb_)
+        v = (v << 1) | b;
+      else
+        v |= b << k;
       pos_++;
     }
     return v;
@@ -86,11 +96,13 @@ class BitReader {
   int size_in_bits_ = 0;
   int byte_size_ = 0;
   int pos_ = 0;
+  bool msb_ = false;
 
   int bit(int index) const {
     const int byte = index >> 3;
     if (byte >= byte_size_) return 0;
-    return (buffer_[byte] >> (index & 7)) & 1;
+    const int shift = msb_ ? 7 - (index & 7) : (index & 7);
+    return (buffer_[byte] >> shift) & 1;
   }
 };
 

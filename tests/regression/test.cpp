@@ -10,6 +10,8 @@
 #include <utility>
 #include "ADPCM.h"
 #include "adpcm/ADPCMVector.h"
+#include "adpcm/BitReader.h"
+#include "adpcm/BitWriter.h"
 
 using namespace adpcm_ffmpeg;
 
@@ -132,6 +134,48 @@ static void testDecoderRebegin() {
 }
 
 // Issues 1 + 2: round trip for every codec, mono and stereo.
+// Known answers taken from libavcodec (ffmpeg 5.1 / libavcodec 60) so the
+// decoders are checked against the reference, not only against our encoders.
+static void testReferenceVectors() {
+  // CT mono: the decoder starts at step 511, so the first byte 0x02 gives
+  // samples 63 (nibble 0) and 381 (nibble 2), then the sequence continues
+  static const uint8_t ct_packet[8] = {0x02, 0x23, 0x22, 0x32,
+                                       0x23, 0x23, 0x22, 0x32};
+  static const int16_t ct_expected[16] = {63,   381,  697,  1138, 1448, 1755,
+                                          2188, 2489, 2788, 3213, 3506, 3925,
+                                          4213, 4499, 4910, 5190};
+  ADPCMDecoder *d = ADPCMDecoderFactory::create(AV_CODEC_ID_ADPCM_CT);
+  CHECK(d != nullptr);
+  if (d) {
+    CHECK(d->begin(44100, 1, 1024));
+    AVFrame &f = d->decode((uint8_t *)ct_packet, sizeof(ct_packet));
+    CHECK(f.nb_samples == 16);
+    bool same = f.nb_samples == 16;
+    for (int i = 0; same && i < 16; i++)
+      same = ((int16_t *)f.data[0])[i] == ct_expected[i];
+    CHECK(same);
+    delete d;
+  }
+
+  // SWF bit fields are most significant bit first: the 2-bit format field of
+  // the first byte is its top bits
+  const uint8_t one_bit[1] = {0x80};
+  BitReader msb;
+  msb.init(one_bit, 8);
+  msb.setMsbFirst(true);
+  CHECK(msb.read(1) == 1);
+  BitReader lsb;
+  lsb.init(one_bit, 8);
+  CHECK(lsb.read(1) == 0);
+
+  uint8_t out[1] = {0};
+  BitWriter w(out, 1);
+  w.setMsbFirst(true);
+  w.put(2, 2);
+  w.flush();
+  CHECK(out[0] == 0x80);
+}
+
 static void testRoundTrip(const CodecCase &c, int channels) {
   ADPCMEncoder *e = ADPCMEncoderFactory::create(c.id);
   ADPCMDecoder *d = ADPCMDecoderFactory::create(c.id);
@@ -745,6 +789,7 @@ int main() {
   testSbproStream();
   testDecoderFuzz();
   testVectorMore();
+  testReferenceVectors();
 
   if (failures == 0) {
     printf("all regression checks passed\n");
