@@ -17,5 +17,6 @@ else()
 
     # define location for header files
     add_subdirectory("tests/sine")
+    add_subdirectory("tests/regression")
 endif()
 

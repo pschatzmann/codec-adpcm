@@ -18,12 +18,16 @@ class ADPCMEncoder : public ADPCMCodec {
     avctx.priv_data = (uint8_t *)&enc_ctx;
   }
 
+  // release encoder buffers even if end() was not called explicitly
+  ~ADPCMEncoder() override { adpcm_encode_close(); }
+
   bool begin(int sampleRate, int channels) {
+    // extended_data holds one pointer per channel
+    if (channels <= 0 || channels > ADPCM_MAX_CHANNELS) return false;
     avctx.sample_rate = sampleRate;
     avctx.nb_channels = channels;
     avctx.sample_fmt = sample_formats[0];
     bool rc = adpcm_encode_init() == 0;
-    printf("frame_size: %d", frameSize());
     return rc;
   }
 
@@ -38,9 +42,9 @@ class ADPCMEncoder : public ADPCMCodec {
     frame.extended_data = extended_data;
     if (channels() == 1 || !isPlanar()) {
       extended_data[0] = data;
-    } else if (channels() == 2) {
-      // if channels() is 2 we need to split up the stereo data
-      // into separate  frame_extended_data_vector2 arrays
+    } else {
+      // planar codec with multiple channels: split the interleaved samples
+      // into one separate array per channel
       frame_extended_data_vectors.resize(channels());
       for (int ch=0;ch<channels();ch++){
         frame_extended_data_vectors[ch].resize(sampleCount/channels());
@@ -74,7 +78,7 @@ class ADPCMEncoder : public ADPCMCodec {
  protected:
   AVPacket result;
   AVFrame frame;
-  int16_t *extended_data[2] = {0};
+  int16_t *extended_data[ADPCM_MAX_CHANNELS] = {0};
   ADPCMVector<uint8_t> av_packet_data;
   ADPCMVector<ADPCMVector<int16_t>> frame_extended_data_vectors;
   // encoding data
@@ -145,6 +149,9 @@ class ADPCMEncoder : public ADPCMCodec {
     av_freep(&s->node_buf);
     av_freep(&s->nodep_buf);
     av_freep(&s->trellis_hash);
+    // extradata is allocated by some encoders' init (e.g. MS, APM)
+    av_freep(&avctx.extradata);
+    avctx.extradata_size = 0;
 
     return 0;
   }

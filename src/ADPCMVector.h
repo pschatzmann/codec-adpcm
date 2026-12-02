@@ -96,13 +96,15 @@ class ADPCMVector {
 
   /// Move operator
   ADPCMVector &operator=(ADPCMVector &&moveFrom) {
-    swap(moveFrom);
-    moveFrom.clear();
+    if (this != &moveFrom) {
+      swap(moveFrom);
+      moveFrom.clear();
+    }
     return *this;
   }
 
   /// copy constructor
-  ADPCMVector(ADPCMVector<T> &copyFrom) {
+  ADPCMVector(const ADPCMVector<T> &copyFrom) {
     resize_internal(copyFrom.size(), false);
     for (int j = 0; j < copyFrom.size(); j++) {
       p_data[j] = copyFrom[j];
@@ -121,7 +123,8 @@ class ADPCMVector {
   }
 
   /// copy operator
-  ADPCMVector<T> &operator=(ADPCMVector<T> &copyFrom) {
+  ADPCMVector<T> &operator=(const ADPCMVector<T> &copyFrom) {
+    if (this == &copyFrom) return *this;
     resize_internal(copyFrom.size(), false);
     for (int j = 0; j < copyFrom.size(); j++) {
       p_data[j] = copyFrom[j];
@@ -139,14 +142,15 @@ class ADPCMVector {
     }
   }
 
-  /// Destructor
-  virtual ~ADPCMVector() { reset(); }
+  /// Destructor (intentionally non-virtual: a vtable pointer would be
+  /// corrupted when the elements of a nested ADPCMVector are moved)
+  ~ADPCMVector() { reset(); }
 
   void clear() { len = 0; }
 
-  int size() { return len; }
+  int size() const { return len; }
 
-  bool empty() { return size() == 0; }
+  bool empty() const { return size() == 0; }
 
   void push_back(T &&value) {
     resize_internal(len + 1, true);
@@ -227,7 +231,7 @@ class ADPCMVector {
     return p_data[index];
   }
 
-  T &operator[](const int index) const {
+  const T &operator[](const int index) const {
     assert(p_data != nullptr);
     assert(index < len);
     return p_data[index];
@@ -335,18 +339,18 @@ class ADPCMVector {
     if (newSize > bufferLen || this->p_data == nullptr || shrink) {
       T *oldData = p_data;
       int oldBufferLen = this->bufferLen;
-      p_data = newArray(newSize);  // new T[newSize+1];
+      int oldLen = this->len;
+      p_data = newArray(newSize);  // new T[newSize];
       assert(p_data != nullptr);
       this->bufferLen = newSize;
       if (oldData != nullptr) {
-        if (copy && this->len > 0) {
-          // save existing data
-          memmove((void*)p_data, (void*)oldData, len * sizeof(T));
-          // clear to prevent double release
-          memset((void*)oldData, 0, len * sizeof(T));
-        }
-        if (shrink) {
-          cleanup(oldData, newSize, oldBufferLen);
+        if (copy && oldLen > 0) {
+          // move the existing elements element-wise (works for non-trivial T,
+          // e.g. nested ADPCMVector); the moved-from elements are left empty
+          int n = oldLen < newSize ? oldLen : newSize;
+          for (int j = 0; j < n; j++) {
+            p_data[j] = static_cast<T &&>(oldData[j]);
+          }
         }
         deleteArray(oldData, oldBufferLen);  // delete [] oldData;
       }
@@ -364,11 +368,6 @@ class ADPCMVector {
   }
 
 
-  void cleanup(T *data, int from, int to) {
-    for (int j = from; j < to; j++) {
-      data[j].~T();
-    }
-  }
 };
 
 }  // namespace 

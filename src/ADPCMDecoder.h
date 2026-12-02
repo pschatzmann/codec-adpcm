@@ -19,7 +19,9 @@ class ADPCMDecoder : public ADPCMCodec {
   ADPCMDecoder() : ADPCMCodec() {
     setBlockSize(ADAPCM_DEFAULT_BLOCK_SIZE);
     avctx.bits_per_coded_sample = av_get_bits_per_sample();
-    avctx.priv_data = (uint8_t *)&enc_ctx;
+    // the decoder state is larger than ADPCMEncodeContext: it needs its own
+    // storage, otherwise adpcm_flush() overwrites the members that follow enc_ctx
+    avctx.priv_data = (uint8_t *)&dec_ctx;
   }
 
   bool begin(int sampleRate, int channels) {
@@ -36,22 +38,23 @@ class ADPCMDecoder : public ADPCMCodec {
     int frame_size = frameSize();
     if (frame_size == 0) {
       ADPCMEncoder *enc = ADPCMEncoderFactory::create(codecID());
-      if (enc != nullptr) {
-        // preserve the block size that was already configured on this
-        // decoder (e.g. from a WAV 'fmt ' chunk's block_align) instead of
-        // letting the freshly created encoder's default block size
-        // (ADAPCM_DEFAULT_BLOCK_SIZE) silently overwrite it below
-        enc->setBlockSize(blockSize());
-        enc->begin(sampleRate, channels);
-        setFrameSize(enc->frameSize());
-        setBlockSize(enc->blockSize());
-        frame_size = frameSize();
-        avctx.block_align = enc->blockAlign();
-        delete enc;
-      }
+      // codecs without an encoder cannot derive a frame size
+      if (enc == nullptr) return false;
+      // preserve the block size that was already configured on this
+      // decoder (e.g. from a WAV 'fmt ' chunk's block_align) instead of
+      // letting the freshly created encoder's default block size
+      // (ADAPCM_DEFAULT_BLOCK_SIZE) silently overwrite it below
+      enc->setBlockSize(blockSize());
+      enc->begin(sampleRate, channels);
+      setFrameSize(enc->frameSize());
+      setBlockSize(enc->blockSize());
+      avctx.block_align = enc->blockAlign();
+      enc->end();  // release the buffers allocated by the encoder's init
+      delete enc;
+      frame_size = frameSize();
     }
 
-    assert(frame_size != 0);
+    if (frame_size <= 0) return false;
     // avctx.frame_size = frameSize;
     avctx.sample_fmt = sample_formats[0];
     // setup result frame data
@@ -129,6 +132,7 @@ class ADPCMDecoder : public ADPCMCodec {
 
  protected:
   enum DataSource { Undefined, FromFrame, FromExtended };
+  ADPCMDecodeContext dec_ctx{};
   AVPacket packet;
   AVFrame frame;
   DataSource data_source = Undefined;
@@ -553,7 +557,9 @@ class ADPCMDecoder : public ADPCMCodec {
       }
       case AV_CODEC_ID_ADPCM_SWF: {
         int buf_bits = buf_size * 8 - 2;
-        int nbits = (bytestream2_get_byte(gb) >> 6) + 2;
+        // the bitstream is little-endian (see BITSTREAM_READER_LE), so the
+        // 2-bit format field is the low bits of the first byte
+        int nbits = (bytestream2_get_byte(gb) & 3) + 2;
         int block_hdr_size = 22 * ch;
         int block_size = block_hdr_size + nbits * ch * 4095;
         int nblocks = buf_bits / block_size;
@@ -661,7 +667,10 @@ class ADPCMDecoder : public ADPCMCodec {
   /// @brief Decode a pcm frame
   virtual int adpcm_decode_frame(AVFrame *frame, int *got_frame_ptr,
                                  AVPacket *avpkt) {
-    decode_frame_init(frame, got_frame_ptr, avpkt);
+    // the init result must be honored: it rejects packets whose sample count
+    // cannot be stored in the output buffer
+    int init_rc = decode_frame_init(frame, got_frame_ptr, avpkt);
+    if (init_rc != AV_OK) return init_rc;
 
     int rc = decode_frame_impl(frame, got_frame_ptr, avpkt);
     if (rc != AV_OK) return rc;
@@ -707,6 +716,15 @@ class ADPCMDecoder : public ADPCMCodec {
       if (!approx_nb_samples && coded_samples != nb_samples)
         av_log(avctx, AV_LOG_WARNING, "mismatch in coded sample count\n");
       frame->nb_samples = nb_samples = coded_samples;
+    }
+
+    // the output buffer holds exactly frameSize() samples per channel; a
+    // packet that claims more would make the decoder write past its end
+    if (nb_samples > frameSize()) {
+      av_log(avctx, AV_LOG_ERROR,
+             "packet sample count %d exceeds frame size %d\n", nb_samples,
+             frameSize());
+      return AVERROR_INVALIDDATA;
     }
 
     st = channels() == 2 ? 1 : 0;

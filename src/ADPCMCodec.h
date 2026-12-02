@@ -26,6 +26,9 @@ class ADPCMCodec {
     memset(&enc_ctx, 0, sizeof(enc_ctx));
   }
 
+  // derived encoders/decoders are deleted through this base pointer
+  virtual ~ADPCMCodec() {}
+
   AVCodecContext &ctx() { return avctx; }
 
   void setCodecID(AVCodecID id) { avctx.codec_id = id; }
